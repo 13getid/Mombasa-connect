@@ -114,18 +114,23 @@ function StatusBadge({ status }: { status: string }) {
   return <span className={`admin-status ${status.toLowerCase()}`}>{status}</span>;
 }
 
-function TourDiscardDialog({ onStay, onDiscard }: { onStay: () => void; onDiscard: () => void }) {
+function TourDiscardDialog({ onStay, onDiscard, returnFocus }: { onStay: () => void; onDiscard: () => void; returnFocus: HTMLElement | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
     return () => element?.close();
   }, []);
-  return <dialog ref={dialog} className="admin-modal tour-discard-dialog" aria-labelledby="tour-discard-title" aria-describedby="tour-discard-description" onCancel={(event) => { event.preventDefault(); onStay(); }} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onStay(); } }}>
+  const stay = () => {
+    dialog.current?.close();
+    if (returnFocus?.isConnected) returnFocus.focus();
+    onStay();
+  };
+  return <dialog ref={dialog} className="admin-modal tour-discard-dialog" aria-labelledby="tour-discard-title" aria-describedby="tour-discard-description" onCancel={(event) => { event.preventDefault(); stay(); }} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); stay(); } }}>
     <h2 id="tour-discard-title">Discard unsaved tour changes?</h2>
     <p id="tour-discard-description">Your changes have not been saved. Stay to continue editing, or discard them and leave.</p>
     <div className="tour-discard-actions">
-      <button type="button" className="admin-primary-button" autoFocus onClick={onStay}>Stay and continue editing</button>
+      <button type="button" className="admin-primary-button" autoFocus onClick={stay}>Stay and continue editing</button>
       <button type="button" className="booking-danger-button" onClick={onDiscard}>Discard changes and leave</button>
     </div>
   </dialog>;
@@ -307,6 +312,7 @@ export default function AdminPortal() {
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [tourDirty, setTourDirty] = useState(false);
   const [pendingTourNavigation, setPendingTourNavigation] = useState<(() => void) | null>(null);
+  const tourDialogOpener = useRef<HTMLElement | null>(null);
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
   const activitySequence = useRef(0);
   const [publicPreview, setPublicPreview] = useState(false);
@@ -330,6 +336,7 @@ export default function AdminPortal() {
       const path = window.location.pathname.replace(/\/+$/, "");
       if (path === "" || path === "/home") {
         if (tourDirty) {
+          tourDialogOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
           const destination = `${window.location.pathname}${window.location.search}${window.location.hash}`;
           window.history.pushState(null, "", "/admin");
           setPendingTourNavigation(() => () => {
@@ -384,6 +391,7 @@ export default function AdminPortal() {
   const navigate = (label: string, discardTour = false) => {
     if (label === "Overview" || label === "Bookings" || label === "Tours & Experiences" || label === "Guides" || label === "Customers" || label === "Availability & Scheduling" || label === "Payments" || label === "USSD Activity" || label === "Reports & Analytics" || label === "Website Content" || label === "Settings" || label === "Activity Logs") {
       if (page === "TourEditor" && tourDirty && !discardTour) {
+        tourDialogOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         setPendingTourNavigation(() => () => navigate(label, true));
         return;
       }
@@ -653,7 +661,7 @@ export default function AdminPortal() {
         </main>
       </div>
       {notificationsOpen && <NotificationPanel onClose={() => setNotificationsOpen(false)} items={visibleDemoNotifications(settings)} />}
-      {pendingTourNavigation && <TourDiscardDialog onStay={() => setPendingTourNavigation(null)} onDiscard={() => {
+      {pendingTourNavigation && <TourDiscardDialog returnFocus={tourDialogOpener.current} onStay={() => setPendingTourNavigation(null)} onDiscard={() => {
         const proceed = pendingTourNavigation;
         setPendingTourNavigation(null);
         setTourDirty(false);
