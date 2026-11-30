@@ -785,11 +785,13 @@ function BookingsPage({
           {previewEmpty ? "Restore demo bookings" : "Preview empty state"}
         </Button>
       </section>
-      <div className="filter-tabs" role="tablist" aria-label="Booking status">
+      <div className="filter-tabs" role="group" aria-label="Filter bookings by status">
         {(["All", "Confirmed", "Pending", "Completed", "Cancelled"] as const).map((item) => (
           <button
             key={item}
+            type="button"
             className={filter === item ? "active" : ""}
+            aria-pressed={filter === item}
             onClick={() => setFilter(item)}
           >
             {item}
