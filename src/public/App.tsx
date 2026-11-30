@@ -61,7 +61,7 @@ function Header({ onBook, onLogin }: { onBook: () => void; onLogin: () => void }
   return (
     <header className="site-header">
       <div className="header-inner">
-        <a className="brand" href="#top" onClick={close} aria-label="Mombasa Tour Direct home">
+        <a className="brand" href="#top" onClick={close} aria-label="Mombasa Connect home">
           <span className="brand-mark">
             <img src="/assets/logo.png" alt="" />
           </span>
@@ -175,7 +175,7 @@ function FeaturePhone({ tours }: { tours: TourRecord[] }) {
       : ["Selection unavailable. Go back to review."];
   const screens = [
     {
-      title: "Mombasa Tour Direct",
+      title: "Mombasa Connect",
       lines: [
         ...tourOptions.flatMap(({ number, tour }) =>
           tour ? [`${number}. ${tour.name} (${formatPrice(tour.price)})`] : [],
@@ -751,7 +751,7 @@ export default function App({ content = initialWebsiteContent, tours = initialTo
         <div className="section-shell">
           <div className="footer-grid">
             <div className="footer-brand">
-              <h3>Mombasa Tour Direct</h3>
+              <h3>Mombasa Connect</h3>
               <p>
                 Curated Swahili maritime journeys, dhow excursions, and historical Old Town trails
                 connecting travellers directly with licensed local elders and captains.
@@ -784,7 +784,7 @@ export default function App({ content = initialWebsiteContent, tours = initialTo
             <span>
               Built for Innovate Mombasa Hackathon. USSD is a frontend concept, not a connected service.
             </span>
-            <span>© 2025 Mombasa Tour Direct.</span>
+            <span>© 2025 Mombasa Connect.</span>
           </div>
         </div>
       </footer>
