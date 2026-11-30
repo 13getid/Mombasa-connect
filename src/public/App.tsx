@@ -38,7 +38,7 @@ const values = [
   {
     number: "03 / INCLUSION",
     title: "Accessible Booking",
-    copy: "Book instantly online or dial offline via USSD (*384*123#). Zero data or smartphone required.",
+    copy: "Explore a prototype for online booking and USSD access on basic phones.",
   },
 ];
 
@@ -69,15 +69,15 @@ const ussdScreens = [
   },
   {
     label: "Pay",
-    title: "Confirm booking",
+    title: "Demo booking",
     lines: ["Old Town Heritage", "Tomorrow, 09:00 · 1 guest", "Total: KES 1,500"],
-    prompt: "1. Pay with M-Pesa   0. Cancel",
+    prompt: "1. Simulate payment   0. Cancel",
   },
   {
     label: "SMS",
-    title: "Booking confirmed",
-    lines: ["Ref: MTD-25041", "Meet at Old Port gate", "Confirmation sent by SMS."],
-    prompt: "Thank you. Karibu Mombasa.",
+    title: "Demo confirmation",
+    lines: ["Example ref: MTD-25041", "No booking or payment made", "No SMS sent."],
+    prompt: "End of demonstration.",
   },
 ];
 
@@ -147,7 +147,7 @@ function Header({ onBook, onLogin }: { onBook: () => void; onLogin: () => void }
         </nav>
         <ThemeToggle />
         <button className="button button-primary header-cta" onClick={onBook}>
-          Book now
+          Preview booking
         </button>
       </div>
     </header>
@@ -166,7 +166,7 @@ function ExperienceCard({
       <div className="experience-image">
         <img src={experience.image} alt="" />
         {experience.featured && <span className="image-label">{experience.id === "MTD-T-001" && experience.name === "Old Town Heritage Tour" ? "Featured heritage trail" : "Featured experience"}</span>}
-        {experience.code && <span className="ussd-tag">USSD: {experience.code}</span>}
+        {experience.code && <span className="ussd-tag">USSD example: {experience.code}</span>}
       </div>
       <div className="experience-title-row">
         <h3>{experience.name}</h3>
@@ -180,7 +180,7 @@ function ExperienceCard({
       </p>
       <p className="experience-copy">{experience.description}</p>
       <button className="text-link" onClick={() => onSelect(experience)}>
-        {experience.featured ? "View experience & book" : "View experience"}{" "}
+        {experience.featured ? "View experience & booking preview" : "View experience"}{" "}
         <Arrow compact={!experience.featured} />
       </button>
     </article>
@@ -254,7 +254,7 @@ function FeaturePhone() {
         <div className="screen-bezel">
           <div className="lcd">
             <div className="lcd-status">
-              <span>*384*123# · SAFARICOM</span>
+              <span>*384*123# · DEMO</span>
               <span>100%</span>
             </div>
             <div className="lcd-body" aria-live="polite">
@@ -288,7 +288,8 @@ function FeaturePhone() {
         <div className="mic" />
       </div>
       <p className="simulator-help">
-        Press a digit, then <b>SEND</b> <i>•</i> <button onClick={reset}>Reset</button>
+        USSD demonstration only; no booking or payment is made and no SMS is sent. Press a digit,
+        then <b>SEND</b> <i>•</i> <button onClick={reset}>Reset</button>
       </p>
     </div>
   );
@@ -330,7 +331,9 @@ function BookingModal({
           <div className="modal-image">
             <img src={selected.image} alt="" />
           </div>
-          <p className="eyebrow">Curated experience{selected.code ? ` · ${selected.code}` : ""}</p>
+          <p className="eyebrow">
+            Curated experience{selected.code ? ` · Demo code ${selected.code}` : ""}
+          </p>
           <h2 id="booking-title">{selected.name}</h2>
           <p>{selected.description}</p>
           <div className="modal-facts">
@@ -344,11 +347,10 @@ function BookingModal({
             </span>
           </div>
           <p className="account-booking-note">
-            Create a customer account or log in before booking. Live reservations will be available
-            once account and booking services are connected.
+            Preview customer account access. Live account and booking services are not connected.
           </p>
           <button className="button button-primary" onClick={onAccount}>
-            Create account or log in
+            Preview account access
           </button>
         </>
       </section>
@@ -400,7 +402,7 @@ export default function App({ content = initialWebsiteContent, tours = initialTo
                 {content.primaryAction} <Arrow light />
               </a>
               <a className="button button-secondary" href="#offline">
-                {content.secondaryAction} <code>*384*123#</code>
+                {content.secondaryAction} · demo <code>*384*123#</code>
               </a>
             </div>
             <div className="hero-meta">
@@ -408,7 +410,7 @@ export default function App({ content = initialWebsiteContent, tours = initialTo
               <i>•</i>
               <span>Transparent coastal rates</span>
               <i>•</i>
-              <span>Zero data required</span>
+              <span>USSD concept preview</span>
             </div>
           </div>
           <figure className="hero-image">
@@ -461,18 +463,18 @@ export default function App({ content = initialWebsiteContent, tours = initialTo
         <section className="offline" id="offline">
           <div className="section-shell offline-grid">
             <div className="offline-copy">
-              <p className="eyebrow">Inclusive infrastructure · Africa’s Talking API</p>
+              <p className="eyebrow">Inclusive access · USSD concept</p>
               <h2>
-                No Smartphone? <em>No Problem.</em>
+                No Smartphone? <em>A Future Option.</em>
               </h2>
               <p className="lead">
-                Some of the best experiences should never depend on having the latest phone. Book
-                your Mombasa adventure using a simple mobile menu, wherever you are.
+                Some of the best experiences should never depend on having the latest phone.
+                Explore how a simple mobile booking menu could work in this prototype.
               </p>
               <div className="dial-card">
                 <div>
-                  <span>Universal dial code</span>
-                  <small>Safaricom & Airtel East Africa</small>
+                  <span>Example dial code</span>
+                  <small>Demonstration only</small>
                 </div>
                 <div>
                   <code>*384*123#</code>
@@ -482,22 +484,22 @@ export default function App({ content = initialWebsiteContent, tours = initialTo
                   </button>
                 </div>
                 <p>
-                  Available 24/7 on basic handsets. Free dial session; standard M-Pesa payment
-                  authorization upon confirmation.
+                  This code is illustrative and not connected to a USSD gateway. No real booking,
+                  M-Pesa payment or SMS confirmation is processed.
                 </p>
               </div>
               <div className="offline-specs">
                 <span>
-                  <b>Offline Native</b>
-                  <small>Operates at zero data balance.</small>
+                  <b>Basic phone concept</b>
+                  <small>Designed for future offline access.</small>
                 </span>
                 <span>
-                  <b>Direct Booking</b>
-                  <small>Connects directly to your guide.</small>
+                  <b>Booking preview</b>
+                  <small>Illustrates a possible booking flow.</small>
                 </span>
                 <span>
-                  <b>Instant Ticket</b>
-                  <small>Confirmation via GSM SMS.</small>
+                  <b>SMS concept</b>
+                  <small>Shows a sample confirmation.</small>
                 </span>
               </div>
             </div>
@@ -524,19 +526,18 @@ export default function App({ content = initialWebsiteContent, tours = initialTo
               <em>02</em>
               <h3>Book</h3>
               <p>
-                Reserve online or dial <code>*384*123#</code> on any mobile phone. Pay seamlessly
-                via M-Pesa.
+                Preview the online account journey or explore the USSD simulator. Booking and
+                M-Pesa payment services are not connected.
               </p>
-              <small>Online & USSD checkout</small>
+              <small>Online & USSD concepts</small>
             </article>
             <article>
               <em>03</em>
               <h3>Explore</h3>
               <p>
-                Receive confirmation via instant SMS and meet your guide at the Old Port or Fort
-                Jesus gate.
+                See an example confirmation in the simulator. No booking is made and no SMS is sent.
               </p>
-              <small>SMS ticket · Direct meeting</small>
+              <small>Illustrative confirmation</small>
             </article>
           </div>
         </section>
@@ -547,7 +548,7 @@ export default function App({ content = initialWebsiteContent, tours = initialTo
               <p className="eyebrow">The mission</p>
               <h2>{content.aboutTitle}</h2>
               <p>{content.aboutDescription}</p>
-              <small>Coast Kenya · Open heritage initiative</small>
+              <small>Coast Kenya · Open heritage initiative · Offline booking is a concept</small>
             </div>
           </div>
         </section>
@@ -632,7 +633,7 @@ export default function App({ content = initialWebsiteContent, tours = initialTo
               Explore experiences
             </a>
             <a className="button button-secondary" href="#offline">
-              Dial *384*123# (offline)
+              Explore the USSD demo
             </a>
           </div>
         </section>
@@ -661,19 +662,19 @@ export default function App({ content = initialWebsiteContent, tours = initialTo
               <h4>Inquiries</h4>
               <a href="mailto:tours@mombasadirect.ke">tours@mombasadirect.ke</a>
               <a href="tel:+254700123456">+254 700 123 456</a>
-              <small>Support hours: 07:00 – 19:00 EAT</small>
+              <small>Example contact details · not verified as a live support service</small>
             </div>
             <div>
-              <h4>Offline access</h4>
+              <h4>Offline access concept</h4>
               <div className="footer-code">
                 <code>*384*123#</code>
-                <small>Safaricom & Airtel East Africa</small>
+                <small>Example code · not connected</small>
               </div>
             </div>
           </div>
           <div className="colophon">
             <span>
-              Built for Innovate Mombasa Hackathon. USSD concept powered by Africa’s Talking API.
+              Built for Innovate Mombasa Hackathon. USSD is a frontend concept, not a connected service.
             </span>
             <span>© 2025 Mombasa Tour Direct.</span>
           </div>

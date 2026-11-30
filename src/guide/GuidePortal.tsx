@@ -185,8 +185,8 @@ const initialNotifications = [
   },
   {
     id: 4,
-    title: "Availability received",
-    message: "Your November availability submission has been received by operations.",
+    title: "Sample availability update",
+    message: "Illustrative notification; no availability submission was sent to operations.",
     time: "15 November 2026",
     read: true,
     tone: "availability",
@@ -445,8 +445,8 @@ function Sidebar({
         </div>
         <div className="sidebar-note">
           <span>Operations desk</span>
-          <p>Assignment help is available daily, 06:30–20:00 EAT.</p>
-          <button onClick={() => go("support")}>Contact operations</button>
+          <p>Support details are examples, not a live operations service.</p>
+          <button onClick={() => go("support")}>View support</button>
         </div>
       </aside>
     </>
@@ -689,7 +689,7 @@ function Dashboard({
           <EmptyState
             icon="calendar"
             title="No tours assigned today."
-            copy="Your schedule is clear. New assignments will appear here when operations confirms them."
+            copy="Your demo schedule is clear. No live assignment feed is connected."
           />
         )}
       </section>
@@ -1025,7 +1025,8 @@ function AvailabilityPage() {
           <p className="portal-eyebrow">Planning with operations</p>
           <h2>Your availability.</h2>
           <p>
-            Share when you can guide. Confirmed assignments remain locked and cannot be overridden.
+            Explore availability changes in this demo. Confirmed assignments remain locked and
+            cannot be overridden.
           </p>
         </div>
         <div className="availability-page-actions">
@@ -1039,14 +1040,15 @@ function AvailabilityPage() {
           >
             Preview no availability
           </Button>
-          <Button onClick={() => setSaved(true)}>Submit availability changes</Button>
+          <Button onClick={() => setSaved(true)}>Simulate availability submission</Button>
         </div>
       </section>
       {saved && (
         <div className="success-banner">
           <Icon name="check" />
           <span>
-            <b>Availability updated.</b> Your November submission has been sent to operations.
+            <b>Availability change simulated.</b> Nothing was sent to operations; changes reset
+            when you leave this view.
           </span>
           <button onClick={() => setSaved(false)}>
             <Icon name="close" size={17} />
@@ -1057,8 +1059,8 @@ function AvailabilityPage() {
         <div className="availability-empty-note">
           <Icon name="calendar" />
           <span>
-            <b>No availability submitted for November.</b>
-            Select dates below so operations knows when you can accept assignments.
+            <b>No availability selected for November.</b>
+            Select dates below to explore the demo calendar.
           </span>
         </div>
       )}
@@ -1130,11 +1132,11 @@ function AvailabilityPage() {
             <div className="locked-date">
               <Icon name="lock" />
               <b>Confirmed assignment</b>
-              <p>This date is locked. Contact operations if your circumstances change.</p>
+              <p>This sample assignment date is locked in the demo.</p>
             </div>
           ) : (
             <>
-              <p>Tell operations whether you can accept assignments on this date.</p>
+              <p>Choose your sample availability for this date.</p>
               <div className="availability-options">
                 <button
                   className={available.has(selected) ? "active" : ""}
@@ -1156,8 +1158,8 @@ function AvailabilityPage() {
           <div className="availability-rule">
             <Icon name="help" />
             <p>
-              Availability helps administrators plan assignments. It does not change tour capacity
-              or guarantee an assignment.
+              Changes are local to this view. They do not notify administrators, change tour
+              capacity or guarantee an assignment.
             </p>
           </div>
         </aside>
@@ -1181,9 +1183,11 @@ function NotificationsPage({
     <div className="page-content narrow-page">
       <section className="page-lead">
         <div>
-          <p className="portal-eyebrow">Operations updates</p>
+          <p className="portal-eyebrow">Demo updates</p>
           <h2>Notifications.</h2>
-          <p>Assignment changes, cancellations and availability confirmations.</p>
+          <p>
+            Illustrative notifications and local demo activity; no live operations feed is connected.
+          </p>
         </div>
         <div className="notification-actions">
           <Button variant="text" onClick={onMarkAll}>
@@ -1227,8 +1231,8 @@ function NotificationsPage({
       ) : (
         <EmptyState
           icon="bell"
-          title="No new operations updates."
-          copy="Assignment changes and availability confirmations will appear here."
+          title="No demo notifications."
+          copy="Local demo activity will appear here."
         />
       )}
     </div>
@@ -1282,14 +1286,14 @@ function ProfilePage() {
         <div>
           <p className="portal-eyebrow">Professional account</p>
           <h2>Your guide profile.</h2>
-          <p>Keep operational contact details and professional information current.</p>
+          <p>Preview the guide profile form. Changes are not saved or shared.</p>
         </div>
       </section>
       {saved && (
         <div className="success-banner">
           <Icon name="check" />
           <span>
-            <b>Profile saved.</b> Your professional information is up to date.
+            <b>Demo action completed.</b> Profile and password changes are not saved or sent.
           </span>
           <button onClick={() => setSaved(false)}>
             <Icon name="close" size={17} />
@@ -1325,7 +1329,7 @@ function ProfilePage() {
           <form className="settings-form" onSubmit={submit} noValidate>
             <div className="form-heading">
               <h3>Professional information</h3>
-              <p>Visible to operations and assigned customers where appropriate.</p>
+              <p>Demo information only; changes are not shared with operations or customers.</p>
             </div>
             <div className="field-grid">
               <Field label="Full name" name="name" defaultValue="Ali Bakari" />
@@ -1371,7 +1375,7 @@ function ProfilePage() {
           >
             <div className="form-heading">
               <h3>Password & security</h3>
-              <p>Update the password used to access your guide portal.</p>
+              <p>Demo only. Do not enter real passwords; no password is changed.</p>
             </div>
             <div className="field-grid">
               <Field label="Current password" name="current" type="password" />
@@ -1417,8 +1421,8 @@ function SupportPage({ onReport }: { onReport: () => void }) {
             Help for the day <em>in front of you.</em>
           </h2>
           <p>
-            Speak with the Mombasa operations team about assignments, cancellations or guest
-            concerns.
+            Explore example support information for assignments, cancellations and guest concerns.
+            Contact details are illustrative and not verified as a live support service.
           </p>
         </div>
         <div className="support-contact">
@@ -1436,7 +1440,7 @@ function SupportPage({ onReport }: { onReport: () => void }) {
               <a href="mailto:guides@mombasadirect.ke">guides@mombasadirect.ke</a>
             </div>
           </span>
-          <p>Available daily · 06:30–20:00 EAT</p>
+          <p>Example contact details · not a live support service</p>
         </div>
       </section>
       <section className="support-content">
@@ -1459,13 +1463,13 @@ function SupportPage({ onReport }: { onReport: () => void }) {
           <p className="portal-eyebrow">Assignment assistance</p>
           <h3>Report an issue.</h3>
           <p>
-            Share an assignment reference and a concise description. Operations will follow up
-            directly.
+            Preview an issue report for the selected demo assignment. The note is not saved or
+            sent to operations.
           </p>
           <Button full icon="arrow" onClick={onReport}>
-            Report to operations
+            Preview issue report
           </Button>
-          <small>Urgent safety concerns should be reported by phone.</small>
+          <small>This prototype is not an emergency or live support channel.</small>
         </aside>
       </section>
     </div>
@@ -1561,7 +1565,7 @@ function ActionModal({
             <Icon name={type === "report" ? "alert" : "check"} size={28} />
           </span>
           <p className="portal-eyebrow">
-            {type === "report" ? "Operations report" : "Confirm status update"}
+            {type === "report" ? "Demo issue report" : "Confirm demo status update"}
           </p>
           <h2 id="action-title">
             {type === "report"
@@ -1572,8 +1576,8 @@ function ActionModal({
           </h2>
           <p>
             {type === "report"
-              ? `Operations will receive your note with assignment ${assignment.id}.`
-              : `This updates ${assignment.id} for operations and the assigned customer.`}
+              ? `This simulates a report for ${assignment.id}. Your note is not saved or sent to operations.`
+              : `This updates ${assignment.id} in this demo session only. Operations and the customer are not notified.`}
           </p>
           {type === "report" && (
             <label className="portal-field report-field">
@@ -1594,7 +1598,7 @@ function ActionModal({
               onClick={() => onConfirm(note)}
               disabled={type === "report" && note.trim().length < 8}
             >
-              {type === "report" ? "Send report" : "Confirm update"}
+              {type === "report" ? "Simulate report" : "Confirm update"}
             </Button>
           </div>
         </div>
@@ -1678,8 +1682,8 @@ export default function GuidePortal() {
       setNotifications((items) => [
         {
           id: Date.now(),
-          title: "Issue report submitted",
-          message: `Operations received your report for ${selected.id}.`,
+          title: "Demo report simulated",
+          message: `Report action simulated for ${selected.id}. The note was not saved or sent.`,
           time: "Just now",
           read: false,
           tone: "update",
