@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Compass } from "lucide-react";
 import { ThemeToggle } from "../shared/theme/theme";
 import { AccountAccess, type AccessMode } from "../shared/auth/AccountAccess";
@@ -375,28 +375,61 @@ function BookingModal({
   onClose,
   onAccount,
 }: {
-  selected: Experience | null;
+  selected: Experience;
   onClose: () => void;
   onAccount: () => void;
 }) {
-  useEffect(() => {
-    if (selected) {
-      document.body.style.overflow = "hidden";
-    }
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    const previousOverflow = document.body.style.overflow;
+    element.showModal();
+    element.querySelector<HTMLButtonElement>(".modal-close")?.focus();
+    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      element.close();
+      document.body.style.overflow = previousOverflow;
     };
-  }, [selected]);
-
-  if (!selected) return null;
+  }, []);
 
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
+    <dialog
+      ref={dialog}
+      className="modal-backdrop"
+      aria-labelledby="booking-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          onClose();
+          return;
+        }
+        if (event.key !== "Tab") return;
+        const controls = Array.from(
+          event.currentTarget.querySelectorAll<HTMLElement>(
+            "button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex]:not([tabindex='-1'])",
+          ),
+        ).filter((control) => control.getClientRects().length > 0);
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <section
         className="booking-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="booking-title"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <button className="modal-close" onClick={onClose} aria-label="Close booking">
@@ -429,7 +462,7 @@ function BookingModal({
           </button>
         </>
       </section>
-    </div>
+    </dialog>
   );
 }
 
@@ -756,14 +789,16 @@ export default function App({ content = initialWebsiteContent, tours = initialTo
         </div>
       </footer>
       {accessMode && <AccountAccess initialMode={accessMode} onClose={() => setAccessMode(null)} />}
-      <BookingModal
-        selected={booking}
-        onClose={() => setBooking(null)}
-        onAccount={() => {
-          setBooking(null);
-          setAccessMode("signup");
-        }}
-      />
+      {booking && (
+        <BookingModal
+          selected={booking}
+          onClose={() => setBooking(null)}
+          onAccount={() => {
+            setBooking(null);
+            setAccessMode("signup");
+          }}
+        />
+      )}
     </div>
   );
 }

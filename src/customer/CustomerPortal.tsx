@@ -1,4 +1,6 @@
-import { ChangeEventHandler, FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import {
+  ChangeEventHandler, FormEvent, ReactNode, RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState,
+} from "react";
 import { ThemeToggle } from "../shared/theme/theme";
 import './portal.css'
 
@@ -367,6 +369,11 @@ function Sidebar({
   onNavigate: (view: View) => void;
   onClose: () => void;
 }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (open) closeRef.current?.focus();
+  }, [open]);
+
   const primary: { view: View; label: string; icon: IconName }[] = [
     { view: "dashboard", label: "Dashboard", icon: "grid" },
     { view: "bookings", label: "My Bookings", icon: "calendar" },
@@ -381,10 +388,10 @@ function Sidebar({
   return (
     <>
       <div className={open ? "drawer-scrim visible" : "drawer-scrim"} onClick={onClose} />
-      <aside className={open ? "portal-sidebar open" : "portal-sidebar"}>
+      <aside id="customer-navigation" className={open ? "portal-sidebar open" : "portal-sidebar"}>
         <div className="sidebar-top">
           <Brand />
-          <button className="drawer-close" onClick={onClose} aria-label="Close menu">
+          <button ref={closeRef} className="drawer-close" onClick={onClose} aria-label="Close menu">
             <Icon name="close" />
           </button>
         </div>
@@ -431,6 +438,7 @@ function TopHeader({
   profile,
   unread,
   menuOpen,
+  menuRef,
   onMenu,
   onNavigate,
   onLogout,
@@ -439,6 +447,7 @@ function TopHeader({
   profile: Profile;
   unread: number;
   menuOpen: boolean;
+  menuRef: RefObject<HTMLButtonElement | null>;
   onMenu: () => void;
   onNavigate: (view: View) => void;
   onLogout: () => void;
@@ -450,9 +459,11 @@ function TopHeader({
         <Brand />
       </div>
       <button
+        ref={menuRef}
         className="mobile-menu"
         onClick={onMenu}
         aria-expanded={menuOpen}
+        aria-controls="customer-navigation"
         aria-label="Open menu"
       >
         <Icon name="menu" />
@@ -1407,21 +1418,58 @@ function BookingModal({
   experience,
   onClose,
 }: {
-  experience: Experience | null;
+  experience: Experience;
   onClose: () => void;
 }) {
   const [complete, setComplete] = useState(false);
-  useEffect(() => {
-    setComplete(false);
-  }, [experience]);
-  if (!experience) return null;
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    element.showModal();
+    element.querySelector<HTMLButtonElement>(".modal-close")?.focus();
+    return () => element.close();
+  }, []);
+  useLayoutEffect(() => {
+    if (complete) dialog.current?.querySelector<HTMLButtonElement>(".modal-success button")?.focus();
+  }, [complete]);
   return (
-    <div className="modal-scrim" onMouseDown={onClose}>
+    <dialog
+      ref={dialog}
+      className="modal-scrim"
+      aria-labelledby="modal-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          onClose();
+          return;
+        }
+        if (event.key !== "Tab") return;
+        const controls = Array.from(
+          event.currentTarget.querySelectorAll<HTMLElement>(
+            "button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex]:not([tabindex='-1'])",
+          ),
+        ).filter((control) => control.getClientRects().length > 0);
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <section
         className="portal-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-title"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <button className="modal-close" onClick={onClose} aria-label="Close">
@@ -1469,19 +1517,25 @@ function BookingModal({
           </div>
         )}
       </section>
-    </div>
+    </dialog>
   );
 }
 
 export default function CustomerPortal() {
   const [view, setView] = useState<View>("dashboard");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const menuRef = useRef<HTMLButtonElement>(null);
   const [loading, setLoading] = useState(true);
   const [selectedBooking, setSelectedBooking] = useState<Booking>(bookings[0]);
   const [selectedExperience, setSelectedExperience] = useState<Experience | null>(null);
   const [notifications, setNotifications] = useState(initialNotifications);
   const [profile, setProfile] = useState(initialProfile);
   const unread = notifications.filter((notification) => !notification.read).length;
+
+  const closeDrawer = () => {
+    if (drawerOpen && menuRef.current?.getClientRects().length) menuRef.current.focus();
+    setDrawerOpen(false);
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => setLoading(false), 650);
@@ -1557,7 +1611,7 @@ export default function CustomerPortal() {
         unread={unread}
         open={drawerOpen}
         onNavigate={navigate}
-        onClose={() => setDrawerOpen(false)}
+        onClose={closeDrawer}
       />
       <div className="portal-shell">
         <TopHeader
@@ -1565,13 +1619,16 @@ export default function CustomerPortal() {
           profile={profile}
           unread={unread}
           menuOpen={drawerOpen}
+          menuRef={menuRef}
           onMenu={() => setDrawerOpen(true)}
           onNavigate={navigate}
           onLogout={() => navigate("signed-out")}
         />
         <main>{main}</main>
       </div>
-      <BookingModal experience={selectedExperience} onClose={() => setSelectedExperience(null)} />
+      {selectedExperience && (
+        <BookingModal experience={selectedExperience} onClose={() => setSelectedExperience(null)} />
+      )}
     </div>
   );
 }

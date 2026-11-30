@@ -1,4 +1,6 @@
-import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import {
+  FormEvent, ReactNode, RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState,
+} from "react";
 import { ThemeToggle } from "../shared/theme/theme";
 import './guide.css';
 
@@ -386,6 +388,11 @@ function Sidebar({
   onNavigate: (view: View) => void;
   onClose: () => void;
 }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (open) closeRef.current?.focus();
+  }, [open]);
+
   const links: { view: View; label: string; icon: IconName }[] = [
     { view: "dashboard", label: "Dashboard", icon: "grid" },
     { view: "assignments", label: "My Assignments", icon: "calendar" },
@@ -400,10 +407,10 @@ function Sidebar({
   return (
     <>
       <div className={open ? "drawer-scrim visible" : "drawer-scrim"} onClick={onClose} />
-      <aside className={open ? "portal-sidebar open" : "portal-sidebar"}>
+      <aside id="guide-navigation" className={open ? "portal-sidebar open" : "portal-sidebar"}>
         <div className="sidebar-top">
           <Brand />
-          <button className="drawer-close" onClick={onClose} aria-label="Close menu">
+          <button ref={closeRef} className="drawer-close" onClick={onClose} aria-label="Close menu">
             <Icon name="close" />
           </button>
         </div>
@@ -457,6 +464,7 @@ function TopHeader({
   view,
   unread,
   menuOpen,
+  menuRef,
   onMenu,
   onNavigate,
   onLogout,
@@ -464,6 +472,7 @@ function TopHeader({
   view: View;
   unread: number;
   menuOpen: boolean;
+  menuRef: RefObject<HTMLButtonElement | null>;
   onMenu: () => void;
   onNavigate: (view: View) => void;
   onLogout: () => void;
@@ -475,9 +484,11 @@ function TopHeader({
         <Brand />
       </div>
       <button
+        ref={menuRef}
         className="mobile-menu"
         onClick={onMenu}
         aria-expanded={menuOpen}
+        aria-controls="guide-navigation"
         aria-label="Open menu"
       >
         <Icon name="menu" />
@@ -1548,13 +1559,51 @@ function ActionModal({
 }) {
   const [note, setNote] = useState("");
   const completing = targetStatus === "Completed";
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    element.showModal();
+    element.querySelector<HTMLButtonElement>(".modal-close")?.focus();
+    return () => element.close();
+  }, []);
   return (
-    <div className="modal-scrim" onMouseDown={onClose}>
+    <dialog
+      ref={dialog}
+      className="modal-scrim"
+      aria-labelledby="action-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          onClose();
+          return;
+        }
+        if (event.key !== "Tab") return;
+        const controls = Array.from(
+          event.currentTarget.querySelectorAll<HTMLElement>(
+            "button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex]:not([tabindex='-1'])",
+          ),
+        ).filter((control) => control.getClientRects().length > 0);
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <section
         className="portal-modal action-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="action-title"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <button className="modal-close" onClick={onClose} aria-label="Close">
@@ -1603,7 +1652,7 @@ function ActionModal({
           </div>
         </div>
       </section>
-    </div>
+    </dialog>
   );
 }
 
@@ -1636,6 +1685,7 @@ function SignedOut({ onSignIn }: { onSignIn: () => void }) {
 export default function GuidePortal() {
   const [view, setView] = useState<View>("dashboard");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const menuRef = useRef<HTMLButtonElement>(null);
   const [loading, setLoading] = useState(true);
   const [assignments, setAssignments] = useState(initialAssignments);
   const [selected, setSelected] = useState<Assignment>(initialAssignments[0]);
@@ -1643,6 +1693,11 @@ export default function GuidePortal() {
   const [modal, setModal] = useState<"status" | "report" | null>(null);
   const [pendingStatus, setPendingStatus] = useState<AssignmentStatus | null>(null);
   const unread = notifications.filter((notification) => !notification.read).length;
+
+  const closeDrawer = () => {
+    if (drawerOpen && menuRef.current?.getClientRects().length) menuRef.current.focus();
+    setDrawerOpen(false);
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => setLoading(false), 650);
@@ -1754,13 +1809,14 @@ export default function GuidePortal() {
         open={drawerOpen}
         unread={unread}
         onNavigate={navigate}
-        onClose={() => setDrawerOpen(false)}
+        onClose={closeDrawer}
       />
       <div className="portal-shell">
         <TopHeader
           view={view}
           unread={unread}
           menuOpen={drawerOpen}
+          menuRef={menuRef}
           onMenu={() => setDrawerOpen(true)}
           onNavigate={navigate}
           onLogout={() => navigate("signed-out")}
