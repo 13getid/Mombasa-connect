@@ -42,44 +42,8 @@ const values = [
   },
 ];
 
-const ussdScreens = [
-  {
-    label: "Menu",
-    title: "Mombasa Tour Direct",
-    lines: ["1. Old Town Heritage (1.5k)", "2. Tudor Creek Dhow (2.5k)", "3. Fort Jesus (1.2k)"],
-    prompt: "Select option (1–3):",
-  },
-  {
-    label: "Tour",
-    title: "Old Town Heritage",
-    lines: ["Guided walking trail", "Duration: 2–3 hours", "Price: KES 1,500"],
-    prompt: "1. Continue   0. Back",
-  },
-  {
-    label: "Time",
-    title: "Choose a date",
-    lines: ["1. Tomorrow, 09:00", "2. Friday, 14:00", "3. Saturday, 10:00"],
-    prompt: "Select option (1–3):",
-  },
-  {
-    label: "Guests",
-    title: "Number of visitors",
-    lines: ["Maximum group size: 8", "Enter visitors from 1–8"],
-    prompt: "Number of guests:",
-  },
-  {
-    label: "Pay",
-    title: "Demo booking",
-    lines: ["Old Town Heritage", "Tomorrow, 09:00 · 1 guest", "Total: KES 1,500"],
-    prompt: "1. Simulate payment   0. Cancel",
-  },
-  {
-    label: "SMS",
-    title: "Demo confirmation",
-    lines: ["Example ref: MTD-25041", "No booking or payment made", "No SMS sent."],
-    prompt: "End of demonstration.",
-  },
-];
+const ussdSteps = ["Menu", "Tour", "Time", "Guests", "Pay", "SMS"];
+const ussdDates = ["Tomorrow, 09:00", "Friday, 14:00", "Saturday, 10:00"];
 
 const Arrow = ({ light = false, compact = false }: { light?: boolean; compact?: boolean }) => (
   <img
@@ -187,11 +151,76 @@ function ExperienceCard({
   );
 }
 
-function FeaturePhone() {
+function FeaturePhone({ tours }: { tours: TourRecord[] }) {
   const [step, setStep] = useState(0);
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
-  const screen = ussdScreens[step];
+  const [tourId, setTourId] = useState<string | null>(null);
+  const [date, setDate] = useState<string | null>(null);
+  const [guests, setGuests] = useState<number | null>(null);
+  const tourOptions = Object.keys(originalPresentation).map((id, index) => ({
+    number: index + 1,
+    tour: tours.find((tour) => tour.id === id && tour.status === "Published"),
+  }));
+  const selectedTour = tourOptions.find(({ tour }) => tour?.id === tourId)?.tour;
+  const formatPrice = (price: number) => `KES ${price.toLocaleString("en-KE")}`;
+  const summary =
+    selectedTour && date && guests
+      ? [
+          selectedTour.name,
+          date,
+          `${guests} ${guests === 1 ? "guest" : "guests"}`,
+          `Total: ${formatPrice(selectedTour.price * guests)}`,
+        ]
+      : ["Selection unavailable. Go back to review."];
+  const screens = [
+    {
+      title: "Mombasa Tour Direct",
+      lines: [
+        ...tourOptions.flatMap(({ number, tour }) =>
+          tour ? [`${number}. ${tour.name} (${formatPrice(tour.price)})`] : [],
+        ),
+        ...(tourOptions.some(({ tour }) => tour) ? [] : ["No demo tours available."]),
+        ...(selectedTour ? [`Selected: ${selectedTour.name}`] : []),
+      ],
+      prompt: selectedTour ? "Select a tour or SEND to keep." : "Select a tour (1–3).",
+    },
+    {
+      title: selectedTour?.name ?? "Tour unavailable",
+      lines: selectedTour
+        ? [`Duration: ${selectedTour.duration}`, `Price: ${formatPrice(selectedTour.price)} / guest`]
+        : ["Go back and select an available tour."],
+      prompt: "1. Continue   0. Back",
+    },
+    {
+      title: "Choose a date",
+      lines: [
+        ...ussdDates.map((option, index) => `${index + 1}. ${option}`),
+        ...(date ? [`Selected: ${date}`] : []),
+      ],
+      prompt: date ? "Select or SEND to keep. 0. Back" : "Select option (1–3). 0. Back",
+    },
+    {
+      title: "Number of visitors",
+      lines: [
+        "Maximum group size: 8",
+        "Enter visitors from 1–8",
+        ...(guests ? [`Selected: ${guests}`] : []),
+      ],
+      prompt: guests ? "Select or SEND to keep. 0. Back" : "Number of guests. 0. Back",
+    },
+    {
+      title: "Demo booking",
+      lines: summary,
+      prompt: "1. Simulate confirmation   0. Back",
+    },
+    {
+      title: "Demo confirmation",
+      lines: [...summary, "No booking or payment. No SMS sent."],
+      prompt: "0. Back or Restart.",
+    },
+  ];
+  const screen = screens[step];
   const keyLetters: Record<string, string> = {
     "1": "_",
     "2": "ABC",
@@ -208,44 +237,90 @@ function FeaturePhone() {
   };
 
   const press = (key: string) => {
-    setError("");
-    if (/[0-9]/.test(key)) setInput(key);
-  };
-  const send = () => {
-    if (step === ussdScreens.length - 1) {
-      setStep(0);
+    if (/^[0-9]$/.test(key)) {
+      setInput(key);
+      setError("");
+    } else {
       setInput("");
-      return;
+      setError("Enter a number using the keypad.");
     }
-    const max = step === 3 ? 8 : step === 4 ? 1 : 3;
-    const value = Number(input);
-    if (!input || value < 1 || value > max) {
-      setError(`Invalid entry. Choose 1–${max}.`);
-      return;
-    }
-    setStep((current) => current + 1);
-    setInput("");
   };
   const back = () => {
-    setError("");
     setInput("");
-    setStep((current) => Math.max(0, current - 1));
+    if (step === 0) {
+      setError("Already at the main menu.");
+      return;
+    }
+    setError("");
+    setStep((current) => current - 1);
   };
   const reset = () => {
     setStep(0);
     setInput("");
     setError("");
+    setTourId(null);
+    setDate(null);
+    setGuests(null);
+  };
+  const send = () => {
+    if (error && !input && step !== ussdSteps.length - 1) return;
+    if (input === "0") {
+      back();
+      return;
+    }
+    if (step === ussdSteps.length - 1) {
+      reset();
+      return;
+    }
+    const value = Number(input);
+    if (step === 0) {
+      const option = tourOptions.find(({ number, tour }) => number === value && tour);
+      if (input && option?.tour) setTourId(option.tour.id);
+      else if (input || !selectedTour) {
+        setError("Select an available tour.");
+        return;
+      }
+    } else if (!selectedTour) {
+      setError("Tour unavailable. Go back and choose a tour.");
+      return;
+    } else if (step === 1) {
+      if (input !== "1") {
+        setError("Enter 1 to continue or 0 to go back.");
+        return;
+      }
+    } else if (step === 2) {
+      if (input && value >= 1 && value <= ussdDates.length) setDate(ussdDates[value - 1]);
+      else if (input || !date) {
+        setError("Choose a date from 1–3.");
+        return;
+      }
+    } else if (step === 3) {
+      if (input && value >= 1 && value <= 8) setGuests(value);
+      else if (input || !guests) {
+        setError("Choose 1–8 guests.");
+        return;
+      }
+    } else if (!date || !guests) {
+      setError("Go back and complete the selections.");
+      return;
+    } else if (input !== "1") {
+      setError("Enter 1 to confirm or 0 to go back.");
+      return;
+    }
+    setError("");
+    setStep((current) => current + 1);
+    setInput("");
   };
 
   return (
     <div className="simulator">
       <div className="flow-indicators" aria-label={`USSD step ${step + 1} of 6`}>
-        {ussdScreens.map((item, index) => (
+        {ussdSteps.map((label, index) => (
           <span
             className={index === step ? "active" : index < step ? "complete" : ""}
-            key={item.label}
+            key={label}
           >
-            {index + 1}. {item.label}
+            {index + 1}. {label}
           </span>
         ))}
       </div>
@@ -271,7 +346,7 @@ function FeaturePhone() {
           </div>
         </div>
         <div className="soft-keys">
-          <button onClick={send}>{step === 5 ? "Restart" : "Send"}</button>
+          <button onClick={send}>{step === 5 && input !== "0" ? "Restart" : "Send"}</button>
           <button onClick={back} aria-label="Go back" className="phone-back">
             <img src="/assets/16aaf.svg" alt="" />
           </button>
@@ -503,7 +578,7 @@ export default function App({ content = initialWebsiteContent, tours = initialTo
                 </span>
               </div>
             </div>
-            <FeaturePhone />
+            <FeaturePhone tours={tours} />
           </div>
         </section>
 
