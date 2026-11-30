@@ -16,7 +16,7 @@ A tourism discovery and booking frontend connecting visitors with locally guided
 | Deployment | Live frontend hosted on Render; the application remains a demonstration prototype. |
 | Project setup | React and Vite frontend with an npm lockfile for reproducible installs. |
 
-The portals use sample data defined in their React components. Interactive changes are demonstration state, not saved bookings or account updates; the shared theme preference is stored in the browser.
+The portals use sample data defined in the frontend. Admin screens share their demonstration records within the current session, while the Customer and Guide portals use separate datasets. Interactive changes are not saved bookings or account updates; the shared theme preference is stored in the browser.
 
 ## Experiences
 
@@ -34,9 +34,9 @@ Prices, reservations, customer details, guide assignments, and notifications are
 
 - Branded landing page with local experience photography, tour descriptions, and pricing.
 - Sections covering the platform's story, local tourism, offline access, and inquiries.
-- Public experience previews with account creation or login required before booking continuation.
-- **Book now** navigation action opens customer registration before booking.
-- Interactive USSD walkthrough demonstrating an offline booking concept.
+- Public experience previews and account-access forms; live booking continuation is not connected.
+- **Preview booking** opens the customer registration preview.
+- Interactive USSD walkthrough retains tour, date, and visitor selections when navigating back, and supports restart. It does not create a booking, process payment, or send an SMS.
 - Customer login, registration, and password recovery forms with frontend validation and explicit backend-unavailable feedback.
 - Separate approved-guide login entry, proposed qualifications, and an email enquiry link.
 - No public Admin login or role-selection dropdown.
@@ -47,11 +47,11 @@ Prices, reservations, customer details, guide assignments, and notifications are
 - Personalized demonstration dashboard for **Amara Kamau**.
 - Featured upcoming experience with date, time, visitor count, price, and booking reference.
 - Booking overview and recent booking history.
-- Booking filters for confirmed, pending, completed, and cancelled reservations.
-- Booking details with payment status displayed separately from booking status, guide information, booking channel, and cancellation guidance.
+- Booking filters for confirmed, pending, completed, and cancelled reservations; the selected filter is exposed as a pressed button.
+- Booking details with payment status displayed separately from booking status, guide information, booking channel, and neutral explanations for unrecorded meeting, payment, and cancellation details.
 - Experience discovery and a booking-start placeholder for future reservation integration.
 - Notifications with read-state controls and an empty-list state.
-- Profile and password forms with demonstration feedback and basic contact-field validation.
+- Profile validation rejects an empty or whitespace-only name and checks contact fields. Valid profile edits remain visible during the current Customer Portal session and reset on refresh; password changes are simulated.
 - Help & Support page with contact actions and frequently asked questions.
 - Loading states and a mobile navigation drawer.
 - Logout navigation back to the public website.
@@ -60,7 +60,7 @@ Prices, reservations, customer details, guide assignments, and notifications are
 
 - Separate `/guide` dashboard using the current guide component and its own stylesheet.
 - Assignment lists and details, daily schedule, availability, notifications, profile, and support screens.
-- Availability starts in November 2026; month navigation uses real calendar dates, and sample assignments appear only in November 2026. Changes are local to the availability view.
+- Availability starts in November 2026; month navigation aligns dates with Monday-first weekday headers, including leap years. Sample assigned dates appear only in November 2026. Changes are local to the availability view and reset when leaving it.
 - Local demonstration status updates and forms; no live operations or backend persistence.
 - Responsive layout and shared light/dark mode.
 
@@ -75,7 +75,7 @@ Prices, reservations, customer details, guide assignments, and notifications are
 - Temporary confirmation and cancellation actions, with shared booking statuses reflected in Overview records, scheduled calendar dates, and pending-booking counts.
 - Booking Details screen opened from any reservation, showing customer, experience, payment, booking source, guide assignment, and a demonstration timeline; fields missing from the demo data are clearly labelled, and payment status stays separate from booking status.
 - Guide Assignment for pending and confirmed bookings: one primary guide per booking, selected from demonstration guide records with explicit confirmation for assignment, replacement, and removal. Only approved demo guides are assignable; completed, cancelled, and rejected bookings are locked.
-- Tours & Experiences supports searching, filtering, creating, editing, and publishing demo tours. Unsaved editor changes prompt before leaving. Draft, Published, and Unpublished are distinct admin states; tour names must be unique, ignoring case and surrounding whitespace.
+- Tours & Experiences supports searching, filtering, creating, editing, and publishing demo tours. Unsaved editor changes prompt before leaving; Escape or Stay preserves the draft and returns focus to the control that opened the confirmation. Draft, Published, and Unpublished are distinct admin states; tour names must be unique, ignoring case and surrounding whitespace.
 - Guides Management provides a searchable directory, guide details and confirmed demo actions to approve, reject, suspend or reactivate guides. Existing booking assignments remain intact when a guide is no longer approved; only approved guides are eligible for new assignments. Verification documents are not supported.
 - Customers Management derives a searchable, filterable directory and booking histories from the shared admin booking records. Website and USSD-only categories describe booking channels, not verified account status. Matching names and sufficiently complete phone numbers group bookings; name matches alone do not. Email, account IDs, and booking creation dates are unavailable in these admin records.
 - Availability & Scheduling provides a monthly calendar, date filters, booking list and details using the shared admin booking and guide records. Same-guide assignments on the same date are potential issues only; departure times and guide working hours are not recorded, so neither time conflicts nor guide availability can be confirmed.
@@ -96,6 +96,8 @@ The interface uses a sunny Mombasa palette: sky blue (`#63C5F5`), cloud white (`
 Light/dark mode is shared between the public website, guide preview, admin dashboard, and all customer portal screens, including support. The preference is saved under `mombasa-connect-theme` in browser local storage and synchronized between tabs. If browser storage is unavailable, the toggle still works for the mounted application.
 
 The browser page title is **Mombasa Connect**, configured in `.figma/make/site.json`. The public website, customer portal, guide portal, and admin dashboard use the shared `public/assets/logo.png` logo.
+
+The public tour preview, Customer experience preview, and Guide action dialogs move focus inside, keep keyboard navigation within the open dialog, support Escape, and restore focus on close. Customer and Guide mobile navigation hides closed drawer controls from keyboard navigation.
 
 ## Demo Access and Routes
 
@@ -120,7 +122,7 @@ The customer demo displays Amara Kamau's sample profile. Account forms validate 
 
 Guide access is separate: visit **For tour guides** in the footer or the guide section on the landing page, then choose **Tour guide log in**. **Preview guide assignments** opens the sample guide portal. Live guides will require operator-approved accounts. Proposed qualifications are subject to review and are not legal or licensing advice.
 
-For the admin demonstration, open `/admin`. Use the sidebar or **View All Bookings** to switch to Bookings Management. Alternatively, select a calendar date to open date-filtered reservations. From a reservation's **Actions** menu, **View Booking** opens Booking Details and **Assign Guide** opens the Guide Assignment screen. All screens share the same sample booking records; reloading returns to Overview and restores the original sample data.
+For the admin demonstration, open `/admin`. Use the sidebar or **View All Bookings** to switch to Bookings Management. Alternatively, select a calendar date to open date-filtered reservations. From a reservation's **Actions** menu, **View Booking** opens Booking Details and **Assign Guide** opens the Guide Assignment screen. Admin modules share their sample booking records; reloading returns to Overview and restores the original sample data.
 
 **The dashboard, guide, and admin routes are not protected.** They can be opened directly. Customer and guide logout controls are demonstration navigation, not authenticated-session invalidation; secure admin logout is a future-feature placeholder. Portal sections are managed with React state under `/dashboard`; they do not have individual URLs, and refreshing returns to the dashboard view.
 
@@ -181,9 +183,9 @@ Then open `http://localhost:5173`. If a Figma Make preview server is already run
 ### Build and Check
 
 ```bash
+node --test tests/*.test.mjs
 npx tsc --noEmit
 npm run build
-npm run preview
 ```
 
 The build is written to `dist/`. The preview server defaults to port `8443` or the value of `PORT`; stop the development server first or choose another preview port:
@@ -192,9 +194,7 @@ The build is written to `dist/`. The preview server defaults to port `8443` or t
 npm run preview -- --port 4173
 ```
 
-Vite's build does not replace the separate TypeScript check. There is currently no automated unit or end-to-end test suite configured in the project scripts.
-
-Run the focused Booking CSV, Payments, USSD, Reports, Website Content, Settings and Activity Logs tests with `node --test tests/bookings-export.test.mjs tests/payments.test.mjs tests/ussd.test.mjs tests/reports.test.mjs tests/website-content.test.mjs tests/settings.test.mjs tests/activity.test.mjs`.
+Vite's build does not replace the separate TypeScript check. The Node test suite covers booking rules and CSV export, guide calendar dates, tour drafts, payments, USSD, reports, website content, settings, and activity logs. There is no test script in `package.json` or configured end-to-end test suite.
 
 To format the project:
 
@@ -216,11 +216,14 @@ src/
     portal.css         Customer-only styles
   guide/
     GuidePortal.tsx    Guide dashboard and operational screens
+    calendar.ts        Guide calendar date generation
     guide.css          Guide-only styles
   admin/
     AdminPortal.tsx    Admin shell, Overview, and shared sample bookings
     admin.css          Admin shell and Overview styles
     BookingsManagement.tsx Reservation filters, export, and demo status actions
+    booking-rules.ts   Shared Admin booking status and assignment rules
+    bookings-export.ts Booking CSV generation
     bookings.css       Bookings Management styles
     BookingDetails.tsx Single-reservation record with guide panel and demo timeline
     booking-details.css Booking Details styles
@@ -262,6 +265,8 @@ src/
     theme/
       theme.tsx        ThemeProvider, useTheme, and ThemeToggle
       theme.css        Shared palette and toggle styles
+    website/
+      content.ts       Homepage content defaults, validation, and featured tours
 public/
   assets/              Logo and supporting assets
   images/              Experience photographs
@@ -292,7 +297,15 @@ The following work remains before the application can serve real customers:
 - Integrate Africa's Talking USSD/SMS services; the current walkthrough does not send SMS or dial a live booking service.
 - Add authentication and role-based access control for admin routes, then connect admin actions and guide assignments to authenticated, guide-scoped data.
 - Confirm operating contact details, prices, cancellation policies, and support promises with the business.
-- Add automated tests, API error handling, and production accessibility and security checks.
+- Extend automated tests for backend integration and end-to-end workflows; add API error handling and production accessibility and security checks.
+
+### Backend handover notes
+
+- Admin bookings, tours, guides, content, settings, and activity logs are shared only within the mounted Admin session. The Customer and Guide datasets are separate, and matching demo references do not establish that records represent the same booking.
+- Admin bookings use an experience name rather than a tour ID and a nullable assigned-guide ID. Customer records are derived from booking names and phone numbers rather than authenticated identities. USSD bookings do not require a website account; the current booking type does not contain a customer account ID.
+- Booking status and payment status are separate. Payment summaries use booking values, not transaction or refund records; USSD Activity reads USSD-sourced bookings, not gateway sessions.
+- Admin scheduling only flags potential same-guide, same-date issues because departure times and guide working hours are not recorded. Guide availability and assignment updates do not currently flow into Admin data.
+- Backend integration needs authoritative shared records, server-side role and ownership enforcement, booking and assignment validation, durable audit events, and explicit handling of loading, errors, and concurrent updates. Agree identifiers, historical booking snapshots, status transitions, and scheduling rules before connecting the existing screens.
 
 Some demonstration screens display success messages, booking confirmations, or support-response expectations. These are prototype interface states, not proof of a server action, delivered message, payment, or reservation. Do not enter real passwords or sensitive customer information into the demo forms.
 
