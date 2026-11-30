@@ -4,6 +4,7 @@ import { formatBookingDate, type BookingRecord } from "./BookingsManagement";
 import { findGuide, type GuideRecord } from "./guides";
 import GuideStatusBadge from "./GuideStatusBadge";
 import { isActiveSchedule, localDateString, sameDayGuideBookings } from "./scheduling";
+import { canEditGuideAssignment } from "./booking-rules";
 import ScheduleCalendar from "./ScheduleCalendar";
 import "./bookings.css";
 import "./booking-details.css";
@@ -92,7 +93,7 @@ export default function AvailabilityManagement({ records, guides, onViewBooking,
       {selectedPotential.length > 0 && <p className="schedule-detail-warning"><TriangleAlert size={15} /> Potential issue: the same guide is assigned to {selectedPotential.map((record) => record.ref).join(", ")} on this date. Without times, an overlap cannot be determined.</p>}
       {isActiveSchedule(selected) && !selected.assignedGuideId && <p className="schedule-detail-warning"><TriangleAlert size={15} /> Missing information: no guide has been assigned to this booking.</p>}
       {selected.assignedGuideId && !selectedGuide && <p className="schedule-detail-warning"><TriangleAlert size={15} /> Missing information: the assigned guide record could not be found.</p>}
-      <div className="schedule-detail-actions"><button type="button" className="admin-primary-button" onClick={() => onViewBooking(selected.ref)}>View booking</button>{isActiveSchedule(selected) && <button type="button" className="booking-outline-button" onClick={() => onAssignGuide(selected.ref)}>{selected.assignedGuideId ? "Manage guide assignment" : "Assign guide"}</button>}</div>
+      <div className="schedule-detail-actions"><button type="button" className="admin-primary-button" onClick={() => onViewBooking(selected.ref)}>View booking</button>{canEditGuideAssignment(selected) && <button type="button" className="booking-outline-button" onClick={() => onAssignGuide(selected.ref)}>{selected.assignedGuideId ? "Manage guide assignment" : "Assign guide"}</button>}</div>
     </section>}
   </div>;
 }

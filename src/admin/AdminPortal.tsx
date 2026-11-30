@@ -21,6 +21,7 @@ import { initialAdminSettings, visibleDemoNotifications, type AdminSettings, typ
 import { initialWebsiteContent, type WebsiteContent as WebsiteContentRecord } from "../shared/website/content";
 import { deriveCustomers } from "./customers";
 import { initialTours, type TourRecord } from "./tours";
+import { changeBookingGuide, changeBookingStatus } from "./booking-rules";
 import { canChangeGuideStatus, demoGuides, type GuideRecord } from "./guides";
 import { ThemeToggle } from "../shared/theme/theme";
 import {
@@ -105,6 +106,7 @@ const experiences = [
 
 type ModalState = { title: string; description: string } | null;
 type AdminPage = "Overview" | "Bookings" | "BookingDetails" | "GuideAssignment" | "Tours" | "TourEditor" | "Guides" | "GuideDetails" | "Customers" | "CustomerDetails" | "Availability" | "Payments" | "USSD Activity" | "Reports & Analytics" | "Website Content" | "Settings" | "Activity Logs";
+type BookingOrigin = "Bookings" | "CustomerDetails" | "GuideDetails" | "Availability" | "Payments" | "USSD Activity";
 
 const PublicWebsite = lazy(() => import("../public/App"));
 
@@ -313,7 +315,7 @@ export default function AdminPortal() {
   const [selectedTourId, setSelectedTourId] = useState<string | null>(null);
   const [selectedGuideId, setSelectedGuideId] = useState<string | null>(null);
   const [selectedCustomerKey, setSelectedCustomerKey] = useState<string | null>(null);
-  const [bookingOrigin, setBookingOrigin] = useState<"Bookings" | "CustomerDetails" | "Availability" | "Payments" | "USSD Activity">("Bookings");
+  const [bookingOrigin, setBookingOrigin] = useState<BookingOrigin>("Bookings");
   const [guideOrigin, setGuideOrigin] = useState<"Guides" | "Availability">("Guides");
   const [scheduleVisited, setScheduleVisited] = useState(false);
   const [paymentsVisited, setPaymentsVisited] = useState(false);
@@ -404,13 +406,13 @@ export default function AdminPortal() {
       openFuture(label);
     }
   };
-  const viewBooking = (ref: string, origin: "Bookings" | "CustomerDetails" | "Availability" | "Payments" | "USSD Activity" = "Bookings") => {
+  const viewBooking = (ref: string, origin: BookingOrigin = "Bookings") => {
     if (!canLeaveEditor()) return;
     setMobileNavOpen(false);
     setSelectedBookingRef(ref);
     setBookingOrigin(origin);
     setPage("BookingDetails");
-    setQuery("");
+    if (origin !== "Bookings") setQuery("");
     window.scrollTo({ top: 0 });
   };
   const assignGuide = (ref: string) => {
@@ -418,7 +420,7 @@ export default function AdminPortal() {
     setMobileNavOpen(false);
     setSelectedBookingRef(ref);
     setPage("GuideAssignment");
-    setQuery("");
+    if (page !== "Bookings" && bookingOrigin !== "Bookings") setQuery("");
     window.scrollTo({ top: 0 });
   };
   const createTour = () => {
@@ -453,21 +455,54 @@ export default function AdminPortal() {
     window.scrollTo({ top: 0 });
   };
   const backToCustomer = () => {
+    setSelectedBookingRef(null);
+    setBookingOrigin("Bookings");
     setPage("CustomerDetails");
     window.scrollTo({ top: 0 });
   };
+  const backToBookings = () => {
+    setSelectedBookingRef(null);
+    setBookingOrigin("Bookings");
+    setPage("Bookings");
+    window.scrollTo({ top: 0 });
+  };
+  const backToGuide = () => {
+    setSelectedBookingRef(null);
+    setBookingOrigin("Bookings");
+    setPage("GuideDetails");
+    window.scrollTo({ top: 0 });
+  };
   const backToSchedule = () => {
+    setSelectedBookingRef(null);
+    setSelectedGuideId(null);
+    setBookingOrigin("Bookings");
     setPage("Availability");
     window.scrollTo({ top: 0 });
   };
   const backToPayments = () => {
+    setSelectedBookingRef(null);
+    setBookingOrigin("Bookings");
     setPage("Payments");
     window.scrollTo({ top: 0 });
   };
   const backToUssd = () => {
+    setSelectedBookingRef(null);
+    setBookingOrigin("Bookings");
     setPage("USSD Activity");
     window.scrollTo({ top: 0 });
   };
+  const guideTrail = [guideOrigin === "Availability" ? "Availability & Scheduling" : "Guides", "Guide Details"];
+  const bookingOriginTrail = bookingOrigin === "GuideDetails" ? guideTrail
+    : bookingOrigin === "CustomerDetails" ? ["Customers", "Customer Details"]
+    : [bookingOrigin === "Availability" ? "Availability & Scheduling" : bookingOrigin];
+  const bookingBackLabel = bookingOrigin === "GuideDetails" ? "Guide Details"
+    : bookingOrigin === "CustomerDetails" ? "Customer Details"
+    : bookingOrigin === "Availability" ? "Availability & Scheduling"
+    : bookingOrigin;
+  const bookingSidebarItem = bookingOrigin === "GuideDetails" ? "Guides"
+    : bookingOrigin === "CustomerDetails" ? "Customers"
+    : bookingOrigin === "Availability" ? "Availability & Scheduling"
+    : bookingOrigin;
   const recordActivities = (drafts: ActivityDraft[]) => {
     if (!drafts.length) return;
     const entries = drafts.map((draft) => createActivity(++activitySequence.current, draft));
@@ -476,6 +511,24 @@ export default function AdminPortal() {
   const changeBookings = (next: BookingRecord[]) => {
     recordActivities(bookingActivities(records, next));
     setRecords(next);
+  };
+  const updateBookingStatus = (ref: string, status: BookingRecord["status"]): string | null => {
+    const booking = records.find((item) => item.ref === ref);
+    if (!booking) return `Booking ${ref} is no longer available.`;
+    const result = changeBookingStatus(booking, status, guides, settings);
+    if (result.error !== null) return result.error;
+    const updated = result.booking;
+    changeBookings(records.map((item) => item.ref === ref ? updated : item));
+    return null;
+  };
+  const updateBookingGuide = (ref: string, guideId: string | null): string | null => {
+    const booking = records.find((item) => item.ref === ref);
+    if (!booking) return `Booking ${ref} is no longer available.`;
+    const result = changeBookingGuide(booking, guideId, guides);
+    if (result.error !== null) return result.error;
+    const updated = result.booking;
+    changeBookings(records.map((item) => item.ref === ref ? updated : item));
+    return null;
   };
   const changeTours = (next: TourRecord[]) => {
     const changes = next.map((tour) => tourActivity(tours.find((item) => item.id === tour.id), tour)).filter((item): item is ActivityDraft => item !== null);
@@ -530,19 +583,20 @@ export default function AdminPortal() {
 
   return (
     <div className="admin-app">
-      <Sidebar activeItem={page === "Overview" ? "Overview" : page === "Tours" || page === "TourEditor" ? "Tours & Experiences" : page === "Guides" || page === "GuideDetails" ? "Guides" : page === "Customers" || page === "CustomerDetails" ? "Customers" : page === "Availability" ? "Availability & Scheduling" : page === "Payments" ? "Payments" : page === "USSD Activity" ? "USSD Activity" : page === "Reports & Analytics" ? "Reports & Analytics" : page === "Website Content" ? "Website Content" : page === "Settings" ? "Settings" : page === "Activity Logs" ? "Activity Logs" : "Bookings"} onNavigate={navigate} onLogout={() => openFuture("Secure Logout")} mobileNavOpen={mobileNavOpen} />
+      <Sidebar activeItem={page === "Overview" ? "Overview" : page === "BookingDetails" || page === "GuideAssignment" ? bookingSidebarItem : page === "Tours" || page === "TourEditor" ? "Tours & Experiences" : page === "Guides" || page === "GuideDetails" ? "Guides" : page === "Customers" || page === "CustomerDetails" ? "Customers" : page === "Availability" ? "Availability & Scheduling" : page === "Payments" ? "Payments" : page === "USSD Activity" ? "USSD Activity" : page === "Reports & Analytics" ? "Reports & Analytics" : page === "Website Content" ? "Website Content" : page === "Settings" ? "Settings" : page === "Activity Logs" ? "Activity Logs" : "Bookings"} onNavigate={navigate} onLogout={() => openFuture("Secure Logout")} mobileNavOpen={mobileNavOpen} />
       <div className="admin-shell">
         <Topbar trail={
-          page === "BookingDetails" ? ["Bookings", selectedBookingRef ?? "Booking"]
-          : page === "GuideAssignment" ? ["Bookings", selectedBookingRef ?? "Booking", "Assign Guide"]
+          page === "BookingDetails" ? [...bookingOriginTrail, selectedBookingRef ?? "Booking"]
+          : page === "GuideAssignment" ? [...bookingOriginTrail, selectedBookingRef ?? "Booking", "Assign Guide"]
           : page === "Tours" ? ["Tours & Experiences"]
           : page === "TourEditor" ? ["Tours & Experiences", selectedTourId ? tours.find((tour) => tour.id === selectedTourId)?.name ?? selectedTourId : "New Tour"]
-          : page === "GuideDetails" ? ["Guides", "Guide Details"]
+          : page === "GuideDetails" ? guideTrail
           : page === "CustomerDetails" ? ["Customers", "Customer Details"]
           : page === "Availability" ? ["Availability & Scheduling"]
           : [page]
         } query={query} onQuery={setQuery} onNotifications={() => setNotificationsOpen(true)} onToggleMenu={() => setMobileNavOpen((value) => !value)} mobileNavOpen={mobileNavOpen} notificationCount={visibleDemoNotifications(settings).length} />
         <main className="admin-content">
+          {(page === "Bookings" || ((page === "BookingDetails" || page === "GuideAssignment") && bookingOrigin === "Bookings")) && <div hidden={page !== "Bookings"}><BookingsManagement records={records} guides={guides} onStatusChange={updateBookingStatus} query={query} onQuery={setQuery} initialDate={bookingDate} onViewBooking={viewBooking} onAssignGuide={(ref) => { setBookingOrigin("Bookings"); assignGuide(ref); }} /></div>}
           {scheduleVisited && <div hidden={page !== "Availability"}><AvailabilityManagement records={records} guides={guides} onViewBooking={(ref) => viewBooking(ref, "Availability")} onViewGuide={(id) => viewGuide(id, "Availability")} onAssignGuide={(ref) => { setBookingOrigin("Availability"); assignGuide(ref); }} /></div>}
           {paymentsVisited && <div hidden={page !== "Payments"}><PaymentsManagement records={records} onViewBooking={(ref) => viewBooking(ref, "Payments")} /></div>}
           {ussdVisited && <div hidden={page !== "USSD Activity"}><USSDActivity records={records} guides={guides} onViewBooking={(ref) => viewBooking(ref, "USSD Activity")} /></div>}
@@ -567,11 +621,11 @@ export default function AdminPortal() {
           </aside>
           </section>
           </> : page === "Bookings"
-            ? <BookingsManagement records={records} guides={guides} settings={settings} onRecordsChange={changeBookings} query={query} onQuery={setQuery} initialDate={bookingDate} onViewBooking={viewBooking} onAssignGuide={assignGuide} />
+            ? null
             : page === "BookingDetails"
-            ? <BookingDetails records={records} guides={guides} settings={settings} bookingRef={selectedBookingRef ?? ""} onRecordsChange={changeBookings} onBack={bookingOrigin === "CustomerDetails" ? backToCustomer : bookingOrigin === "Availability" ? backToSchedule : bookingOrigin === "Payments" ? backToPayments : bookingOrigin === "USSD Activity" ? backToUssd : () => navigate("Bookings")} backLabel={bookingOrigin === "CustomerDetails" ? "Customer Details" : bookingOrigin === "Availability" ? "Availability & Scheduling" : bookingOrigin === "Payments" ? "Payments" : bookingOrigin === "USSD Activity" ? "USSD Activity" : "Bookings"} onAssignGuide={() => assignGuide(selectedBookingRef ?? "")} />
+            ? <BookingDetails records={records} guides={guides} bookingRef={selectedBookingRef ?? ""} onStatusChange={updateBookingStatus} onGuideChange={updateBookingGuide} onBack={bookingOrigin === "GuideDetails" ? backToGuide : bookingOrigin === "CustomerDetails" ? backToCustomer : bookingOrigin === "Availability" ? backToSchedule : bookingOrigin === "Payments" ? backToPayments : bookingOrigin === "USSD Activity" ? backToUssd : backToBookings} backLabel={bookingBackLabel} onAssignGuide={() => assignGuide(selectedBookingRef ?? "")} />
             : page === "GuideAssignment"
-            ? <GuideAssignment records={records} guides={guides} bookingRef={selectedBookingRef ?? ""} onRecordsChange={changeBookings} onBack={() => selectedBookingRef ? viewBooking(selectedBookingRef, bookingOrigin) : navigate("Bookings")} />
+            ? <GuideAssignment records={records} guides={guides} bookingRef={selectedBookingRef ?? ""} onGuideChange={updateBookingGuide} onBack={() => selectedBookingRef ? viewBooking(selectedBookingRef, bookingOrigin) : navigate("Bookings")} />
             : page === "Tours"
             ? <ToursManagement tours={tours} onToursChange={changeTours} bookings={records} onEditTour={editTour} onCreateTour={createTour} />
             : page === "TourEditor"
@@ -579,7 +633,7 @@ export default function AdminPortal() {
             : page === "Guides"
             ? <GuidesManagement guides={guides} records={records} onViewGuide={viewGuide} />
             : page === "GuideDetails"
-            ? <GuideDetails guide={guides.find((guide) => guide.id === selectedGuideId)} guideId={selectedGuideId ?? ""} records={records} tours={tours} onStatusChange={changeGuideStatus} onBack={guideOrigin === "Availability" ? backToSchedule : () => navigate("Guides")} backLabel={guideOrigin === "Availability" ? "Availability & Scheduling" : "Guides"} onViewBooking={viewBooking} />
+            ? <GuideDetails guide={guides.find((guide) => guide.id === selectedGuideId)} guideId={selectedGuideId ?? ""} records={records} tours={tours} onStatusChange={changeGuideStatus} onBack={guideOrigin === "Availability" ? backToSchedule : () => navigate("Guides")} backLabel={guideOrigin === "Availability" ? "Availability & Scheduling" : "Guides"} onViewBooking={(ref) => viewBooking(ref, "GuideDetails")} />
             : page === "Customers"
             ? <CustomersManagement customers={customers} onViewCustomer={viewCustomer} />
             : page === "Reports & Analytics"

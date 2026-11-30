@@ -18,7 +18,7 @@ import {
 import { formatBookingDate, type BookingRecord } from "./BookingsManagement";
 import { findGuide, guideInitials, type GuideRecord } from "./guides";
 import GuideStatusBadge from "./GuideStatusBadge";
-import { bookingConfirmationError, type AdminSettings } from "./settings";
+import { canEditGuideAssignment, canTransitionBookingStatus } from "./booking-rules";
 import "./booking-details.css";
 
 const missingValue = <span className="booking-field-missing">Not recorded in demo data</span>;
@@ -36,23 +36,24 @@ export default function BookingDetails({
   records,
   guides,
   bookingRef,
-  onRecordsChange,
+  onStatusChange,
+  onGuideChange,
   onBack,
   onAssignGuide,
   backLabel = "Bookings",
-  settings,
 }: {
   records: BookingRecord[];
   guides: GuideRecord[];
   bookingRef: string;
-  onRecordsChange: (records: BookingRecord[]) => void;
+  onStatusChange: (ref: string, status: BookingRecord["status"]) => string | null;
+  onGuideChange: (ref: string, guideId: string | null) => string | null;
   onBack: () => void;
   onAssignGuide: () => void;
   backLabel?: string;
-  settings: AdminSettings;
 }) {
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [guideError, setGuideError] = useState<string | null>(null);
   const booking = records.find((record) => record.ref === bookingRef);
 
   if (!booking) {
@@ -70,17 +71,16 @@ export default function BookingDetails({
   }
 
   const updateStatus = (nextStatus: BookingRecord["status"]) => {
-    const error = nextStatus === "Confirmed" ? bookingConfirmationError(booking, guides, settings) : null;
-    setActionError(error);
-    if (error) return;
-    onRecordsChange(records.map((record) => record.ref === booking.ref ? { ...record, status: nextStatus } : record));
+    setActionError(onStatusChange(booking.ref, nextStatus));
   };
-  const canConfirm = booking.status === "Pending";
-  const canCancel = booking.status === "Pending" || booking.status === "Confirmed";
+  const canConfirm = canTransitionBookingStatus(booking.status, "Confirmed");
+  const canCancel = canTransitionBookingStatus(booking.status, "Cancelled");
+  const canAssignGuide = canEditGuideAssignment(booking);
   const assignedGuide = findGuide(guides, booking.assignedGuideId);
   const removeGuide = () => {
-    onRecordsChange(records.map((record) => record.ref === booking.ref ? { ...record, assignedGuideId: null } : record));
-    setConfirmingRemove(false);
+    const error = onGuideChange(booking.ref, null);
+    setGuideError(error);
+    if (!error) setConfirmingRemove(false);
   };
   const SourceIcon = booking.source === "USSD" ? Smartphone : Globe;
   const timeline = [
@@ -171,6 +171,7 @@ export default function BookingDetails({
 
           <section className="booking-panel">
             <div className="panel-heading"><div><h2>Guide Assignment</h2><p>One primary guide per booking, assigned by administrators.</p></div><Users size={17} /></div>
+            {guideError && <p className="booking-action-error" role="alert">{guideError}</p>}
             {assignedGuide ? (
               <div className="booking-guide-assigned">
                 <div className="booking-guide-card">
@@ -184,7 +185,7 @@ export default function BookingDetails({
                     {assignedGuide.status !== "Approved" && <small>Existing assignment retained; not eligible for new assignments.</small>}
                   </div>
                 </div>
-                {canCancel ? (confirmingRemove ? (
+                {canAssignGuide ? (confirmingRemove ? (
                   <div className="booking-guide-remove-confirm">
                     <p>Remove {assignedGuide.name} as the primary guide for {booking.ref}?</p>
                     <div>
@@ -204,7 +205,7 @@ export default function BookingDetails({
             ) : booking.assignedGuideId ? (
               <div className="booking-guide-assigned">
                 <p className="booking-guide-missing"><CircleAlert size={14} /> The assigned guide record ({booking.assignedGuideId}) cannot be found in the demo data. Clearing the assignment will remove this invalid guide reference.</p>
-                {canCancel && (confirmingRemove ? (
+                {canAssignGuide && (confirmingRemove ? (
                   <div className="booking-guide-remove-confirm">
                     <p>Clear the invalid guide reference ({booking.assignedGuideId}) from {booking.ref}? The booking will become unassigned.</p>
                     <div>
@@ -224,7 +225,7 @@ export default function BookingDetails({
                 <span><Users size={17} /></span>
                 <b>No guide assigned</b>
                 <p>This reservation has not been matched with an approved guide.</p>
-                {canCancel
+                {canAssignGuide
                   ? <button type="button" className="booking-outline-button" onClick={onAssignGuide}>Assign Guide</button>
                   : <p className="booking-guide-locked">Guide assignment is locked for {booking.status.toLowerCase()} bookings.</p>}
               </div>

@@ -2,28 +2,28 @@ import { useState } from "react";
 import { ArrowLeft, Check, CircleAlert, Search, ShieldX, UserRoundCheck, Users, X } from "lucide-react";
 import { formatBookingDate, type BookingRecord } from "./BookingsManagement";
 import { guideInitials, type GuideRecord } from "./guides";
+import { canEditGuideAssignment, guideAssignmentError } from "./booking-rules";
 import GuideStatusBadge from "./GuideStatusBadge";
 import "./guide-assignment.css";
-
-const lockedStatuses = ["Completed", "Cancelled", "Rejected"] as const;
 
 export default function GuideAssignment({
   records,
   guides,
   bookingRef,
-  onRecordsChange,
+  onGuideChange,
   onBack,
 }: {
   records: BookingRecord[];
   guides: GuideRecord[];
   bookingRef: string;
-  onRecordsChange: (records: BookingRecord[]) => void;
+  onGuideChange: (ref: string, guideId: string | null) => string | null;
   onBack: () => void;
 }) {
   const booking = records.find((record) => record.ref === bookingRef);
   const [selectedId, setSelectedId] = useState<string | null>(booking?.assignedGuideId ?? null);
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   if (!booking) {
     return (
@@ -41,26 +41,29 @@ export default function GuideAssignment({
 
   const currentGuide = guides.find((guide) => guide.id === booking.assignedGuideId);
   const selectedGuide = guides.find((guide) => guide.id === selectedId);
-  const locked = (lockedStatuses as readonly string[]).includes(booking.status);
+  const locked = !canEditGuideAssignment(booking);
   const isReassignment = Boolean(booking.assignedGuideId) && selectedId !== booking.assignedGuideId;
-  const canConfirm = !locked && selectedGuide?.status === "Approved" && selectedId !== booking.assignedGuideId;
-
-  const setAssignedGuide = (guideId: string | null) => {
-    // Single primary guide: the one nullable field is replaced, never appended.
-    onRecordsChange(records.map((record) => record.ref === booking.ref ? { ...record, assignedGuideId: guideId } : record));
-  };
   const confirmAssignment = () => {
-    if (!canConfirm || !selectedGuide) return;
+    setFeedback(null);
+    if (!selectedGuide) {
+      setActionError("Select an approved guide from the list to continue.");
+      return;
+    }
     const replaced = currentGuide;
-    setAssignedGuide(selectedGuide.id);
+    const error = onGuideChange(booking.ref, selectedGuide.id);
+    setActionError(error);
+    if (error) return;
     setConfirmingRemoval(false);
     setFeedback(replaced
       ? `${selectedGuide.name} now replaces ${replaced.name} as the primary guide for ${booking.ref}.`
       : `${selectedGuide.name} is now the primary guide for ${booking.ref}.`);
   };
   const removeAssignment = () => {
+    setFeedback(null);
     const removed = currentGuide;
-    setAssignedGuide(null);
+    const error = onGuideChange(booking.ref, null);
+    setActionError(error);
+    if (error) return;
     setSelectedId(null);
     setConfirmingRemoval(false);
     setFeedback(removed ? `${removed.name} has been removed from ${booking.ref}. The booking is now unassigned.` : `The guide assignment was removed from ${booking.ref}.`);
@@ -90,6 +93,7 @@ export default function GuideAssignment({
           <button type="button" onClick={() => setFeedback(null)} aria-label="Dismiss message"><X size={15} /></button>
         </div>
       )}
+      {actionError && <p className="booking-action-error" role="alert">{actionError}</p>}
 
       {locked && (
         <div className="guide-locked-note" role="status">
@@ -104,7 +108,7 @@ export default function GuideAssignment({
             <div className="panel-heading"><div><h2>Select a Guide</h2><p>Demonstration guide records · only approved guides can be assigned.</p></div><Users size={17} /></div>
             <div className="guide-select-list" role="radiogroup" aria-label="Guide options">
               {guides.map((guide) => {
-                const selectable = guide.status === "Approved" && !locked;
+                const selectable = !guideAssignmentError(booking, guide.id, guides);
                 const selected = selectedId === guide.id;
                 const isCurrent = booking.assignedGuideId === guide.id;
                 return (
@@ -183,8 +187,8 @@ export default function GuideAssignment({
                 {selectedGuide ? (
                   selectedId === booking.assignedGuideId
                     ? <p className="guide-unassigned-note">{selectedGuide.name} is already assigned to this booking.</p>
-                    : selectedGuide.status !== "Approved"
-                    ? <p className="guide-unassigned-note">Only approved guides can be assigned. Select another guide.</p>
+                    : guideAssignmentError(booking, selectedGuide.id, guides)
+                    ? <p className="guide-unassigned-note">{guideAssignmentError(booking, selectedGuide.id, guides)}</p>
                     : <>
                         <p>Assign <b>{selectedGuide.name}</b> as the primary guide for booking <b>{booking.ref}</b>{isReassignment && currentGuide ? <>, replacing <b>{currentGuide.name}</b></> : null}.</p>
                         <button className="admin-primary-button" type="button" onClick={confirmAssignment}><UserRoundCheck size={16} />{isReassignment ? "Replace Current Guide" : "Confirm Assignment"}</button>

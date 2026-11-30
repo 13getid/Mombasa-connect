@@ -1,6 +1,3 @@
-import type { BookingRecord } from "./BookingsManagement";
-import type { GuideRecord } from "./guides";
-
 export type AdminSettings = {
   requireGuideBeforeConfirmation: boolean;
   showInAppNotifications: boolean;
@@ -18,17 +15,6 @@ export function validateSettings(settings: AdminSettings): string | null {
     && typeof settings.showInAppNotifications === "boolean"
     && typeof settings.showBookingNotifications === "boolean"
     ? null : "Settings must have valid on or off values.";
-}
-
-export function bookingConfirmationError(
-  booking: BookingRecord,
-  guides: GuideRecord[],
-  settings: AdminSettings,
-): string | null {
-  if (settings.requireGuideBeforeConfirmation && !guides.some((guide) => guide.id === booking.assignedGuideId)) {
-    return `Assign a guide with an existing guide record to ${booking.ref} before confirming this demo booking.`;
-  }
-  return null;
 }
 
 export type DemoNotification = {

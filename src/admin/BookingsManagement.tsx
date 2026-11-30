@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, Clock3, Download, Search, TicketCheck, X } from "lucide-react";
 import { findGuide, type GuideRecord } from "./guides";
 import GuideStatusBadge from "./GuideStatusBadge";
-import { bookingConfirmationError, type AdminSettings } from "./settings";
+import { canEditGuideAssignment, canTransitionBookingStatus } from "./booking-rules";
 import { bookingCsv } from "./bookings-export";
 import "./bookings.css";
 
@@ -29,23 +29,21 @@ export function formatBookingDate(date: string) {
 export default function BookingsManagement({
   records,
   guides,
-  onRecordsChange,
+  onStatusChange,
   query,
   onQuery,
   initialDate,
   onViewBooking,
   onAssignGuide,
-  settings,
 }: {
   records: BookingRecord[];
   guides: GuideRecord[];
-  onRecordsChange: (records: BookingRecord[]) => void;
+  onStatusChange: (ref: string, status: BookingRecord["status"]) => string | null;
   query: string;
   onQuery: (query: string) => void;
   initialDate: string;
   onViewBooking: (ref: string) => void;
   onAssignGuide: (ref: string) => void;
-  settings: AdminSettings;
 }) {
   const [status, setStatus] = useState<(typeof statuses)[number]>("All Bookings");
   const [tour, setTour] = useState("All Tours");
@@ -73,15 +71,8 @@ export default function BookingsManagement({
     onQuery("");
   };
   const updateStatus = (ref: string, nextStatus: BookingRecord["status"]) => {
-    const record = records.find((item) => item.ref === ref);
-    if (!record) {
-      setActionError({ ref, message: `Booking ${ref} is no longer available.` });
-      return;
-    }
-    const error = nextStatus === "Confirmed" ? bookingConfirmationError(record, guides, settings) : null;
+    const error = onStatusChange(ref, nextStatus);
     setActionError(error ? { ref, message: error } : null);
-    if (error) return;
-    onRecordsChange(records.map((record) => record.ref === ref ? { ...record, status: nextStatus } : record));
   };
   const exportRows = () => {
     const url = URL.createObjectURL(new Blob([bookingCsv(filtered, guides)], { type: "text/csv;charset=utf-8" }));
@@ -165,11 +156,9 @@ export default function BookingsManagement({
                   <div>
                     {actionError?.ref === record.ref && <p className="booking-action-error" role="alert">{actionError.message}</p>}
                     <button type="button" onClick={() => onViewBooking(record.ref)}>View Booking</button>
-                    {record.status === "Pending" && <button type="button" onClick={() => updateStatus(record.ref, "Confirmed")}>Confirm Booking</button>}
-                    {(record.status === "Pending" || record.status === "Confirmed") && <>
-                      <button type="button" onClick={() => onAssignGuide(record.ref)}>Assign Guide</button>
-                      <button type="button" onClick={() => updateStatus(record.ref, "Cancelled")}>Cancel Booking</button>
-                    </>}
+                    {canTransitionBookingStatus(record.status, "Confirmed") && <button type="button" onClick={() => updateStatus(record.ref, "Confirmed")}>Confirm Booking</button>}
+                    {canEditGuideAssignment(record) && <button type="button" onClick={() => onAssignGuide(record.ref)}>Assign Guide</button>}
+                    {canTransitionBookingStatus(record.status, "Cancelled") && <button type="button" onClick={() => updateStatus(record.ref, "Cancelled")}>Cancel Booking</button>}
                   </div>
                 </details></td>
               </tr>
