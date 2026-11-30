@@ -1,4 +1,4 @@
-import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { ChangeEventHandler, FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import { ThemeToggle } from "../shared/theme/theme";
 import './portal.css'
 
@@ -36,6 +36,27 @@ type Experience = {
   image: string;
   location: string;
 };
+
+type Profile = {
+  name: string;
+  email: string;
+  phone: string;
+  country: string;
+};
+
+const initialProfile: Profile = {
+  name: "Amara Kamau",
+  email: "amara.kamau@example.com",
+  phone: "+254 712 345 678",
+  country: "Kenya",
+};
+
+function profileInitials(name: string) {
+  const parts = name.split(/\s+/);
+  return (
+    Array.from(parts[0])[0] + (parts.length > 1 ? Array.from(parts[parts.length - 1])[0] : "")
+  ).toUpperCase();
+}
 
 type IconName =
   | "grid"
@@ -407,6 +428,7 @@ function Sidebar({
 
 function TopHeader({
   view,
+  profile,
   unread,
   menuOpen,
   onMenu,
@@ -414,6 +436,7 @@ function TopHeader({
   onLogout,
 }: {
   view: View;
+  profile: Profile;
   unread: number;
   menuOpen: boolean;
   onMenu: () => void;
@@ -454,9 +477,9 @@ function TopHeader({
             onClick={() => setProfileOpen((current) => !current)}
             aria-expanded={profileOpen}
           >
-            <span className="avatar">AK</span>
+            <span className="avatar">{profileInitials(profile.name)}</span>
             <span className="profile-name">
-              <b>Amara Kamau</b>
+              <b>{profile.name}</b>
               <small>Customer</small>
             </span>
             <Icon name="chevron" size={15} />
@@ -464,10 +487,10 @@ function TopHeader({
           {profileOpen && (
             <div className="profile-menu">
               <div>
-                <span className="avatar large">AK</span>
+                <span className="avatar large">{profileInitials(profile.name)}</span>
                 <p>
-                  <b>Amara Kamau</b>
-                  <small>amara.kamau@example.com</small>
+                  <b>{profile.name}</b>
+                  <small>{profile.email}</small>
                 </p>
               </div>
               <button
@@ -645,9 +668,11 @@ function UpcomingExperience({
 }
 
 function Dashboard({
+  name,
   onNavigate,
   onViewBooking,
 }: {
+  name: string;
   onNavigate: (view: View) => void;
   onViewBooking: (booking: Booking) => void;
 }) {
@@ -657,7 +682,7 @@ function Dashboard({
         <div>
           <p className="portal-eyebrow">Saturday, 21 November 2026</p>
           <h2>
-            Welcome back, <em>Amara.</em>
+            Welcome back, <em>{name.split(/\s+/)[0]}.</em>
           </h2>
           <p>Your next Mombasa experience is just around the corner.</p>
         </div>
@@ -896,21 +921,33 @@ function Field({
   label,
   name,
   defaultValue,
+  value,
+  onChange,
   type = "text",
   error,
 }: {
   label: string;
   name: string;
   defaultValue?: string;
+  value?: string;
+  onChange?: ChangeEventHandler<HTMLInputElement>;
   type?: string;
   error?: string;
 }) {
   return (
     <label className={error ? "portal-field has-error" : "portal-field"}>
       <span>{label}</span>
-      <input name={name} type={type} defaultValue={defaultValue} aria-invalid={Boolean(error)} />
+      <input
+        name={name}
+        type={type}
+        defaultValue={defaultValue}
+        value={value}
+        onChange={onChange}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${name}-error` : undefined}
+      />
       {error && (
-        <small>
+        <small id={`${name}-error`}>
           <Icon name="alert" size={14} />
           {error}
         </small>
@@ -919,20 +956,32 @@ function Field({
   );
 }
 
-function ProfilePage() {
-  const [saved, setSaved] = useState(false);
+function ProfilePage({ profile, onSave }: { profile: Profile; onSave: (profile: Profile) => void }) {
+  const [nameDraft, setNameDraft] = useState(profile.name);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const [passwordSaved, setPasswordSaved] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const name = nameDraft.trim();
     const phone = String(data.get("phone") || "");
     const email = String(data.get("email") || "");
+    const country = String(data.get("country") || "");
     const nextErrors: Record<string, string> = {};
+    if (!name) nextErrors.name = "Enter your full name.";
     if (!email.includes("@")) nextErrors.email = "Enter a valid email address.";
     if (phone.replace(/\D/g, "").length < 10) nextErrors.phone = "Enter a complete mobile number.";
     setErrors(nextErrors);
-    setSaved(Object.keys(nextErrors).length === 0);
+    if (Object.keys(nextErrors).length > 0) {
+      setFeedback(null);
+      return;
+    }
+    onSave({ name, email, phone, country });
+    setNameDraft(name);
+    setFeedback(
+      "Demo profile updated for this session only. Changes reset on refresh; no account or server is updated.",
+    );
   };
   return (
     <div className="page-content profile-page">
@@ -940,28 +989,34 @@ function ProfilePage() {
         <div>
           <p className="portal-eyebrow">Account settings</p>
           <h2>Your profile.</h2>
-          <p>Keep your contact details current so guides can reach you before an experience.</p>
+          <p>Update your demo profile for this session. Changes reset on refresh.</p>
         </div>
       </section>
-      {saved && (
-        <div className="success-banner">
+      {feedback && (
+        <div className="success-banner" role="status">
           <Icon name="check" />
-          <span>
-            <b>Profile saved.</b> Your account information is up to date.
-          </span>
-          <button onClick={() => setSaved(false)}>
+          <span>{feedback}</span>
+          <button onClick={() => setFeedback(null)} aria-label="Dismiss profile message">
             <Icon name="close" size={17} />
           </button>
         </div>
       )}
       <div className="profile-layout">
         <aside className="profile-summary">
-          <span className="avatar profile-avatar">AK</span>
-          <h3>Amara Kamau</h3>
+          <span className="avatar profile-avatar">{profileInitials(profile.name)}</span>
+          <h3>{profile.name}</h3>
           <p>Customer since October 2026</p>
           <label className="photo-upload">
             Change profile photograph
-            <input type="file" accept="image/*" onChange={() => setSaved(true)} />
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(event) => {
+                if (event.currentTarget.files?.length) {
+                  setFeedback("Photo selection is a demonstration only; no photograph is saved.");
+                }
+              }}
+            />
           </label>
           <dl>
             <div>
@@ -974,33 +1029,44 @@ function ProfilePage() {
             </div>
             <div>
               <dt>Home country</dt>
-              <dd>Kenya</dd>
+              <dd>{profile.country}</dd>
             </div>
           </dl>
         </aside>
         <div className="profile-forms">
-          <form className="settings-form" onSubmit={submit} noValidate>
+          <form
+            className="settings-form"
+            onSubmit={submit}
+            onChange={() => setFeedback(null)}
+            noValidate
+          >
             <div className="form-heading">
               <h3>Personal information</h3>
-              <p>Used for bookings and guide communication.</p>
+              <p>Demo information for this session only.</p>
             </div>
             <div className="field-grid">
-              <Field label="Full name" name="name" defaultValue="Amara Kamau" />
+              <Field
+                label="Full name"
+                name="name"
+                value={nameDraft}
+                onChange={(event) => setNameDraft(event.currentTarget.value)}
+                error={errors.name}
+              />
               <Field
                 label="Email address"
                 name="email"
                 type="email"
-                defaultValue="amara.kamau@example.com"
+                defaultValue={profile.email}
                 error={errors.email}
               />
               <Field
                 label="Phone number"
                 name="phone"
                 type="tel"
-                defaultValue="+254 712 345 678"
+                defaultValue={profile.phone}
                 error={errors.phone}
               />
-              <Field label="Country" name="country" defaultValue="Kenya" />
+              <Field label="Country" name="country" defaultValue={profile.country} />
             </div>
             <div className="form-actions">
               <Button type="submit">Save changes</Button>
@@ -1019,7 +1085,7 @@ function ProfilePage() {
             </div>
             {passwordSaved && (
               <div className="inline-success">
-                <Icon name="check" size={16} /> Password updated for this demonstration.
+                <Icon name="check" size={16} /> Password change simulated; no password was updated.
               </div>
             )}
             <div className="field-grid">
@@ -1038,7 +1104,7 @@ function ProfilePage() {
   );
 }
 
-function SupportPage() {
+function SupportPage({ name }: { name: string }) {
   const faqs = [
     [
       "How do I change my booking date?",
@@ -1063,7 +1129,7 @@ function SupportPage() {
         <div>
           <p className="portal-eyebrow">Local help, every day</p>
           <h2>
-            How can we help, <em>Amara?</em>
+            How can we help, <em>{name.split(/\s+/)[0]}?</em>
           </h2>
           <p>Real support from our Mombasa team—before, during and after your experience.</p>
         </div>
@@ -1414,6 +1480,7 @@ export default function CustomerPortal() {
   const [selectedBooking, setSelectedBooking] = useState<Booking>(bookings[0]);
   const [selectedExperience, setSelectedExperience] = useState<Experience | null>(null);
   const [notifications, setNotifications] = useState(initialNotifications);
+  const [profile, setProfile] = useState(initialProfile);
   const unread = notifications.filter((notification) => !notification.read).length;
 
   useEffect(() => {
@@ -1444,7 +1511,7 @@ export default function CustomerPortal() {
     if (loading) return <LoadingState />;
     switch (view) {
       case "dashboard":
-        return <Dashboard onNavigate={navigate} onViewBooking={viewBooking} />;
+        return <Dashboard name={profile.name} onNavigate={navigate} onViewBooking={viewBooking} />;
       case "bookings":
         return <BookingsPage onViewBooking={viewBooking} onExplore={() => navigate("explore")} />;
       case "explore":
@@ -1465,9 +1532,9 @@ export default function CustomerPortal() {
           />
         );
       case "profile":
-        return <ProfilePage />;
+        return <ProfilePage profile={profile} onSave={setProfile} />;
       case "support":
-        return <SupportPage />;
+        return <SupportPage name={profile.name} />;
       case "booking-detail":
         return (
           <BookingDetail
@@ -1479,7 +1546,7 @@ export default function CustomerPortal() {
       default:
         return null;
     }
-  }, [loading, view, notifications, selectedBooking]);
+  }, [loading, view, notifications, selectedBooking, profile]);
 
   if (view === "signed-out") return <SignedOut onSignIn={() => navigate("dashboard")} />;
 
@@ -1495,6 +1562,7 @@ export default function CustomerPortal() {
       <div className="portal-shell">
         <TopHeader
           view={view}
+          profile={profile}
           unread={unread}
           menuOpen={drawerOpen}
           onMenu={() => setDrawerOpen(true)}
