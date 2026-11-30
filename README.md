@@ -70,7 +70,7 @@ Prices, reservations, customer details, guide assignments, and notifications are
 - Interactive calendar with previous/next month controls and highlighted dates containing pending or confirmed sample bookings.
 - Selecting a calendar date opens Bookings Management filtered by experience date, including an empty state for dates without bookings.
 - Reservation filtering by status, search, tour, source, payment status, and experience date; clear filters to restore all sample reservations.
-- CSV export of the currently filtered reservations, including each reservation's assigned guide.
+- CSV export of the currently filtered reservations, including each reservation's assigned guide, with spreadsheet-formula protection for text fields.
 - Temporary confirmation and cancellation actions, with shared booking statuses reflected in Overview records, scheduled calendar dates, and pending-booking counts.
 - Booking Details screen opened from any reservation, showing customer, experience, payment, booking source, guide assignment, and a demonstration timeline; fields missing from the demo data are clearly labelled, and payment status stays separate from booking status.
 - Guide Assignment for pending and confirmed bookings: one primary guide per booking, selected from demonstration guide records with explicit confirmation for assignment, replacement, and removal. Only approved demo guides are assignable; completed, cancelled, and rejected bookings are locked.
@@ -193,7 +193,7 @@ npm run preview -- --port 4173
 
 Vite's build does not replace the separate TypeScript check. There is currently no automated unit or end-to-end test suite configured in the project scripts.
 
-Run the focused Payments, USSD, Reports, Website Content, Settings and Activity Logs tests with `node --test tests/payments.test.mjs tests/ussd.test.mjs tests/reports.test.mjs tests/website-content.test.mjs tests/settings.test.mjs tests/activity.test.mjs`.
+Run the focused Booking CSV, Payments, USSD, Reports, Website Content, Settings and Activity Logs tests with `node --test tests/bookings-export.test.mjs tests/payments.test.mjs tests/ussd.test.mjs tests/reports.test.mjs tests/website-content.test.mjs tests/settings.test.mjs tests/activity.test.mjs`.
 
 To format the project:
 

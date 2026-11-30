@@ -10,7 +10,7 @@ The Overview calendar and upcoming tours reflect the sample booking records. Pla
 
 Use the calendar month controls to browse dates. Selecting a date opens Bookings Management with the experience-date filter applied, including dates with no reservations. Clear filters to return to all sample bookings.
 
-Bookings Management supports status, search, tour, source, payment, and experience-date filters; CSV export includes only the filtered reservations and each reservation's assigned guide. Pending bookings can be confirmed, and pending or confirmed bookings can be cancelled.
+Bookings Management supports status, search, tour, source, payment, and experience-date filters; CSV export includes only the filtered reservations and each reservation's assigned guide. It uses the shared CSV utility to quote fields, escape quotes and prefix spreadsheet-formula-like text with an apostrophe. Pending bookings can be confirmed, and pending or confirmed bookings can be cancelled.
 
 **View Booking** opens Booking Details with customer, experience, payment, source, and guide information plus a demonstration timeline; payment status is tracked separately from booking status. **Assign Guide** opens the Guide Assignment screen, where each booking has at most one primary guide selected from the demonstration guide records in `guides.ts`. Assignment, replacement, and removal require explicit confirmation, only approved guides are assignable, and completed, cancelled, or rejected bookings are locked.
 

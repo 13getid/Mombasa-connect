@@ -3,6 +3,7 @@ import { Check, Clock3, Download, Search, TicketCheck, X } from "lucide-react";
 import { findGuide, type GuideRecord } from "./guides";
 import GuideStatusBadge from "./GuideStatusBadge";
 import { bookingConfirmationError, type AdminSettings } from "./settings";
+import { bookingCsv } from "./bookings-export";
 import "./bookings.css";
 
 export type BookingRecord = {
@@ -83,12 +84,7 @@ export default function BookingsManagement({
     onRecordsChange(records.map((record) => record.ref === ref ? { ...record, status: nextStatus } : record));
   };
   const exportRows = () => {
-    const rows = [
-      ["Booking Reference", "Customer", "Phone", "Experience", "Experience Date", "Guests", "Source", "Amount (KES)", "Payment", "Status", "Assigned Guide"],
-      ...filtered.map((record) => [record.ref, record.customer, record.phone, record.experience, record.date, record.guests, record.source, record.amount, record.payment, record.status, record.assignedGuideId ? findGuide(guides, record.assignedGuideId)?.name ?? "Unknown guide" : "Unassigned"]),
-    ];
-    const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob([bookingCsv(filtered, guides)], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = "mombasa-connect-demo-bookings.csv";
