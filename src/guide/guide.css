@@ -3682,13 +3682,14 @@
 
 .availability-layout {
   display: grid;
-  grid-template-columns: minmax(590px, 1fr) 310px;
+  grid-template-columns: minmax(0, 1fr) 310px;
   gap: 48px;
   align-items: start;
 }
 
 .availability-page-actions {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 16px;
 }
@@ -3810,7 +3811,7 @@
   font-size: 11px;
 }
 
-.calendar-grid > button:nth-of-type(7n + 1),
+.calendar-grid > button:nth-of-type(7n + 6),
 .calendar-grid > button:nth-of-type(7n) {
   background: rgba(245, 235, 221, 0.32);
 }
@@ -4031,8 +4032,13 @@
     gap: 34px;
   }
   .availability-layout {
-    grid-template-columns: minmax(520px, 1fr) 280px;
+    grid-template-columns: 1fr;
     gap: 30px;
+  }
+  .availability-page .page-lead {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 26px;
   }
 }
 

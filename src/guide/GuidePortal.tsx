@@ -2,6 +2,7 @@ import {
   FormEvent, ReactNode, RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState,
 } from "react";
 import { ThemeToggle } from "../shared/theme/theme";
+import { calendarDays } from "./calendar";
 import './guide.css';
 
 type View =
@@ -1006,28 +1007,48 @@ function AssignmentDetail({
   );
 }
 
-const calendarDays = Array.from({ length: 35 }, (_, index) => {
-  const day = index - 1;
-  return day > 0 && day <= 30 ? day : null;
-});
-
 function AvailabilityPage() {
-  const assigned = new Set([5, 12, 18, 21, 23, 28]);
-  const [available, setAvailable] = useState(
-    new Set([2, 3, 4, 6, 9, 10, 11, 13, 16, 17, 19, 20, 24, 25, 26, 27, 30]),
-  );
-  const [unavailable, setUnavailable] = useState(new Set([7, 14, 22, 29]));
+  const [month, setMonth] = useState(() => new Date(2026, 10, 1, 12));
+  const monthKey = `${month.getFullYear()}-${month.getMonth()}`;
+  const isSampleMonth = month.getFullYear() === 2026 && month.getMonth() === 10;
+  const monthName = new Intl.DateTimeFormat("en-GB", { month: "long" }).format(month);
+  const monthTitle = `${monthName} ${month.getFullYear()}`;
+  const [availability, setAvailability] = useState<Record<string, {
+    available: Set<number>;
+    unavailable: Set<number>;
+  }>>(() => ({
+    "2026-10": {
+      available: new Set([2, 3, 4, 6, 9, 10, 11, 13, 16, 17, 19, 20, 24, 25, 26, 27, 30]),
+      unavailable: new Set([7, 14, 22, 29]),
+    },
+  }));
+  const assigned = isSampleMonth ? new Set([5, 12, 18, 21, 23, 28]) : new Set<number>();
+  const available = availability[monthKey]?.available ?? new Set<number>();
+  const unavailable = availability[monthKey]?.unavailable ?? new Set<number>();
   const [selected, setSelected] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
   const setDay = (mode: "available" | "unavailable") => {
     if (!selected || assigned.has(selected)) return;
-    if (mode === "available") {
-      setAvailable((days) => new Set([...days, selected]));
-      setUnavailable((days) => new Set([...days].filter((day) => day !== selected)));
-    } else {
-      setUnavailable((days) => new Set([...days, selected]));
-      setAvailable((days) => new Set([...days].filter((day) => day !== selected)));
-    }
+    setAvailability((months) => {
+      const current = months[monthKey];
+      const nextAvailable = new Set(current?.available);
+      const nextUnavailable = new Set(current?.unavailable);
+      if (mode === "available") {
+        nextAvailable.add(selected);
+        nextUnavailable.delete(selected);
+      } else {
+        nextUnavailable.add(selected);
+        nextAvailable.delete(selected);
+      }
+      return {
+        ...months,
+        [monthKey]: { available: nextAvailable, unavailable: nextUnavailable },
+      };
+    });
+  };
+  const changeMonth = (amount: number) => {
+    setMonth((current) => new Date(current.getFullYear(), current.getMonth() + amount, 1, 12));
+    setSelected(null);
   };
   return (
     <div className="page-content availability-page">
@@ -1044,8 +1065,10 @@ function AvailabilityPage() {
           <Button
             variant="text"
             onClick={() => {
-              setAvailable(new Set());
-              setUnavailable(new Set());
+              setAvailability((months) => ({
+                ...months,
+                [monthKey]: { available: new Set(), unavailable: new Set() },
+              }));
               setSelected(null);
             }}
           >
@@ -1070,7 +1093,7 @@ function AvailabilityPage() {
         <div className="availability-empty-note">
           <Icon name="calendar" />
           <span>
-            <b>No availability selected for November.</b>
+            <b>No availability selected for {monthTitle}.</b>
             Select dates below to explore the demo calendar.
           </span>
         </div>
@@ -1078,14 +1101,14 @@ function AvailabilityPage() {
       <div className="availability-layout">
         <section className="calendar-panel">
           <div className="calendar-heading">
-            <button disabled aria-label="Previous month unavailable in demonstration">
+            <button type="button" onClick={() => changeMonth(-1)} aria-label="Previous month">
               ←
             </button>
             <div>
               <p className="portal-eyebrow">Monthly calendar</p>
-              <h3>November 2026</h3>
+              <h3>{monthTitle}</h3>
             </div>
-            <button disabled aria-label="Next month unavailable in demonstration">
+            <button type="button" onClick={() => changeMonth(1)} aria-label="Next month">
               →
             </button>
           </div>
@@ -1107,7 +1130,7 @@ function AvailabilityPage() {
             {["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((day) => (
               <b key={day}>{day}</b>
             ))}
-            {calendarDays.map((day, index) => {
+            {calendarDays(month.getFullYear(), month.getMonth()).map((day, index) => {
               const state =
                 day && assigned.has(day)
                   ? "assigned"
@@ -1119,7 +1142,7 @@ function AvailabilityPage() {
               return (
                 <button
                   key={`${day}-${index}`}
-                  className={`${state} ${selected === day ? "selected" : ""}`}
+                  className={`${state} ${day !== null && selected === day ? "selected" : ""}`}
                   disabled={!day}
                   onClick={() => day && setSelected(day)}
                 >
@@ -1136,7 +1159,7 @@ function AvailabilityPage() {
         </section>
         <aside className="availability-editor">
           <p className="portal-eyebrow">Date selection</p>
-          <h3>{selected ? `${selected} November 2026` : "Select a date"}</h3>
+          <h3>{selected ? `${selected} ${monthTitle}` : "Select a date"}</h3>
           {!selected ? (
             <p>Choose an unassigned date in the calendar to set your availability.</p>
           ) : assigned.has(selected) ? (

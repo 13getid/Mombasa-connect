@@ -60,6 +60,7 @@ Prices, reservations, customer details, guide assignments, and notifications are
 
 - Separate `/guide` dashboard using the current guide component and its own stylesheet.
 - Assignment lists and details, daily schedule, availability, notifications, profile, and support screens.
+- Availability starts in November 2026; month navigation uses real calendar dates, and sample assignments appear only in November 2026. Changes are local to the availability view.
 - Local demonstration status updates and forms; no live operations or backend persistence.
 - Responsive layout and shared light/dark mode.
 
