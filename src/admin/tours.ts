@@ -21,6 +21,7 @@ export type TourRecord = {
 };
 
 export type TourInput = Omit<TourRecord, "id" | "status" | "price"> & { price: string | number };
+export type TourDraft = Omit<TourRecord, "id" | "status" | "price"> & { price: string };
 export type TourErrors = Partial<Record<keyof TourInput, string>>;
 
 export function validateTour(tour: TourInput, tours: TourRecord[], currentId?: string): TourErrors {
@@ -46,6 +47,16 @@ export const tourImages = [
   { value: "/images/tudor-creek-dhow.jpg", label: "Tudor Creek dhow" },
   { value: "/images/fort-jesus.jpg", label: "Fort Jesus" },
 ] as const;
+
+export function tourDraft(tour: TourRecord | undefined): TourDraft {
+  return tour
+    ? { name: tour.name, category: tour.category, shortDescription: tour.shortDescription, fullDescription: tour.fullDescription, location: tour.location, duration: tour.duration, price: String(tour.price), image: tour.image }
+    : { name: "", category: tourCategories[0], shortDescription: "", fullDescription: "", location: "", duration: "", price: "", image: tourImages[0].value };
+}
+
+export function isTourDraftDirty(draft: TourDraft, saved: TourDraft): boolean {
+  return JSON.stringify(draft) !== JSON.stringify(saved);
+}
 
 /**
  * Demonstration tour catalogue. The three published tours mirror the

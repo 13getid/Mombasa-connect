@@ -112,6 +112,23 @@ function StatusBadge({ status }: { status: string }) {
   return <span className={`admin-status ${status.toLowerCase()}`}>{status}</span>;
 }
 
+function TourDiscardDialog({ onStay, onDiscard }: { onStay: () => void; onDiscard: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+  return <dialog ref={dialog} className="admin-modal tour-discard-dialog" aria-labelledby="tour-discard-title" aria-describedby="tour-discard-description" onCancel={(event) => { event.preventDefault(); onStay(); }} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onStay(); } }}>
+    <h2 id="tour-discard-title">Discard unsaved tour changes?</h2>
+    <p id="tour-discard-description">Your changes have not been saved. Stay to continue editing, or discard them and leave.</p>
+    <div className="tour-discard-actions">
+      <button type="button" className="admin-primary-button" autoFocus onClick={onStay}>Stay and continue editing</button>
+      <button type="button" className="booking-danger-button" onClick={onDiscard}>Discard changes and leave</button>
+    </div>
+  </dialog>;
+}
+
 function Sidebar({ activeItem, onNavigate, onLogout, mobileNavOpen }: { activeItem: string; onNavigate: (label: string) => void; onLogout: () => void; mobileNavOpen: boolean }) {
   return (
     <aside className={mobileNavOpen ? "admin-sidebar nav-open" : "admin-sidebar"}>
@@ -286,6 +303,8 @@ export default function AdminPortal() {
   const [websiteDirty, setWebsiteDirty] = useState(false);
   const [settings, setSettings] = useState(() => ({ ...initialAdminSettings }));
   const [settingsDirty, setSettingsDirty] = useState(false);
+  const [tourDirty, setTourDirty] = useState(false);
+  const [pendingTourNavigation, setPendingTourNavigation] = useState<(() => void) | null>(null);
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
   const activitySequence = useRef(0);
   const [publicPreview, setPublicPreview] = useState(false);
@@ -308,6 +327,15 @@ export default function AdminPortal() {
     const handlePopState = () => {
       const path = window.location.pathname.replace(/\/+$/, "");
       if (path === "" || path === "/home") {
+        if (tourDirty) {
+          const destination = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+          window.history.pushState(null, "", "/admin");
+          setPendingTourNavigation(() => () => {
+            window.history.pushState(null, "", destination);
+            setPublicPreview(true);
+          });
+          return;
+        }
         if (websiteDirty && !window.confirm("Discard unsaved website content changes?")) {
           window.history.pushState(null, "", "/admin");
           return;
@@ -324,13 +352,13 @@ export default function AdminPortal() {
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [websiteDirty, settingsDirty]);
+  }, [websiteDirty, settingsDirty, tourDirty]);
   useEffect(() => {
-    if (!websiteDirty && !settingsDirty) return;
+    if (!websiteDirty && !settingsDirty && !tourDirty) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [websiteDirty, settingsDirty]);
+  }, [websiteDirty, settingsDirty, tourDirty]);
   const filteredBookings = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     const matches = normalized ? records.filter((booking) => Object.values(booking).join(" ").toLowerCase().includes(normalized)) : records;
@@ -351,8 +379,12 @@ export default function AdminPortal() {
     }
     return true;
   };
-  const navigate = (label: string) => {
+  const navigate = (label: string, discardTour = false) => {
     if (label === "Overview" || label === "Bookings" || label === "Tours & Experiences" || label === "Guides" || label === "Customers" || label === "Availability & Scheduling" || label === "Payments" || label === "USSD Activity" || label === "Reports & Analytics" || label === "Website Content" || label === "Settings" || label === "Activity Logs") {
+      if (page === "TourEditor" && tourDirty && !discardTour) {
+        setPendingTourNavigation(() => () => navigate(label, true));
+        return;
+      }
       if (label !== page && !canLeaveEditor()) return;
       setMobileNavOpen(false);
       setPage(label === "Tours & Experiences" ? "Tours" : label === "Availability & Scheduling" ? "Availability" : label);
@@ -543,7 +575,7 @@ export default function AdminPortal() {
             : page === "Tours"
             ? <ToursManagement tours={tours} onToursChange={changeTours} bookings={records} onEditTour={editTour} onCreateTour={createTour} />
             : page === "TourEditor"
-            ? <TourEditor tours={tours} tourId={selectedTourId} onSave={saveTour} onBack={() => navigate("Tours & Experiences")} />
+            ? <TourEditor tours={tours} tourId={selectedTourId} onSave={saveTour} onBack={() => navigate("Tours & Experiences")} onDirtyChange={setTourDirty} />
             : page === "Guides"
             ? <GuidesManagement guides={guides} records={records} onViewGuide={viewGuide} />
             : page === "GuideDetails"
@@ -567,6 +599,12 @@ export default function AdminPortal() {
         </main>
       </div>
       {notificationsOpen && <NotificationPanel onClose={() => setNotificationsOpen(false)} items={visibleDemoNotifications(settings)} />}
+      {pendingTourNavigation && <TourDiscardDialog onStay={() => setPendingTourNavigation(null)} onDiscard={() => {
+        const proceed = pendingTourNavigation;
+        setPendingTourNavigation(null);
+        setTourDirty(false);
+        proceed();
+      }} />}
       {modal && <div className="modal-scrim" onMouseDown={() => setModal(null)}><section className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title" onMouseDown={(event) => event.stopPropagation()}><button className="modal-close" type="button" onClick={() => setModal(null)} aria-label="Close"><X size={18} /></button><span className="modal-symbol"><ArrowRight size={23} /></span><p className="admin-eyebrow">Future admin module</p><h2 id="admin-modal-title">{modal.title}</h2><p>{modal.description}</p><button className="admin-primary-button" type="button" onClick={() => setModal(null)}>{`Return to ${page === "BookingDetails" ? "booking details" : page === "GuideAssignment" ? "guide assignment" : page === "Tours" ? "tours & experiences" : page === "TourEditor" ? "the tour editor" : page.toLowerCase()}`}</button></section></div>}
     </div>
   );

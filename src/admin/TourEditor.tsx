@@ -1,38 +1,24 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeft, Check, Save, Search } from "lucide-react";
-import { nextTourId, tourCategories, tourImages, validateTour, type TourCategory, type TourErrors, type TourRecord } from "./tours";
+import { isTourDraftDirty, nextTourId, tourCategories, tourDraft, tourImages, validateTour, type TourCategory, type TourDraft, type TourErrors, type TourRecord } from "./tours";
 import "./tours.css";
-
-type TourDraft = {
-  name: string;
-  category: TourCategory;
-  shortDescription: string;
-  fullDescription: string;
-  location: string;
-  duration: string;
-  price: string;
-  image: string;
-};
-
-function toDraft(tour: TourRecord | undefined): TourDraft {
-  return tour
-    ? { name: tour.name, category: tour.category, shortDescription: tour.shortDescription, fullDescription: tour.fullDescription, location: tour.location, duration: tour.duration, price: String(tour.price), image: tour.image }
-    : { name: "", category: tourCategories[0], shortDescription: "", fullDescription: "", location: "", duration: "", price: "", image: tourImages[0].value };
-}
 
 export default function TourEditor({
   tours,
   tourId,
   onSave,
   onBack,
+  onDirtyChange,
 }: {
   tours: TourRecord[];
   tourId: string | null;
   onSave: (tour: TourRecord, previousName: string | null) => void;
   onBack: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const existing = tourId ? tours.find((tour) => tour.id === tourId) : undefined;
-  const [draft, setDraft] = useState<TourDraft>(() => toDraft(existing));
+  const [draft, setDraft] = useState<TourDraft>(() => tourDraft(existing));
+  const savedDraft = useRef(draft);
   const [errors, setErrors] = useState<TourErrors>({});
   const [saved, setSaved] = useState<string | null>(null);
 
@@ -51,7 +37,9 @@ export default function TourEditor({
   }
 
   const set = <Key extends keyof TourDraft>(key: Key, value: TourDraft[Key]) => {
-    setDraft((current) => ({ ...current, [key]: value }));
+    const next = { ...draft, [key]: value };
+    setDraft(next);
+    onDirtyChange(isTourDraftDirty(next, savedDraft.current));
   };
   const save = (status: TourRecord["status"]) => {
     const nextErrors = validateTour(draft, tours, existing?.id);
@@ -73,6 +61,10 @@ export default function TourEditor({
       status,
     };
     onSave(record, existing ? existing.name : null);
+    const nextDraft = tourDraft(record);
+    savedDraft.current = nextDraft;
+    setDraft(nextDraft);
+    onDirtyChange(false);
     setSaved(`${record.name} saved as ${status.toLowerCase()} (demo change only; nothing is permanently stored).`);
   };
 
