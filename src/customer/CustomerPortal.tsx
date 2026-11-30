@@ -1050,7 +1050,7 @@ function SupportPage() {
     ],
     [
       "Where will I meet my guide?",
-      "Your booking details include the exact meeting point. Most Old Town experiences begin at the Old Port or Fort Jesus gate.",
+      "Meeting points are not recorded in the demo booking details.",
     ],
     [
       "Can I book without mobile data?",
@@ -1144,7 +1144,7 @@ function BookingDetail({
           <div>
             <p className="portal-eyebrow">Booking {booking.id}</p>
             <h2>{booking.experience}</h2>
-            <p>Your confirmed experience details and meeting information.</p>
+            <p>Your experience details and booking information.</p>
           </div>
           <StatusBadge status={booking.status} />
         </div>
@@ -1179,20 +1179,24 @@ function BookingDetail({
                 <Icon name="compass" />
                 <span>
                   <small>Meeting point</small>
-                  <b>Old Port dhow landing</b>
+                  <b>Not recorded in demo data</b>
                 </span>
               </div>
             </div>
           </section>
           <section className="guide-section">
-            <div className="guide-avatar">AB</div>
+            <div className="guide-avatar">
+              <Icon name="user" />
+            </div>
             <div>
-              <p className="portal-eyebrow">Your assigned guide</p>
-              <h3>{booking.guide || "Guide confirmation pending"}</h3>
+              <p className="portal-eyebrow">
+                {booking.guide ? "Your assigned guide" : "Guide information"}
+              </p>
+              <h3>{booking.guide || "No guide recorded"}</h3>
               <p>
                 {booking.guide
-                  ? "Licensed dhow captain and Tudor Creek storyteller. Captain Ali will meet you 15 minutes before departure."
-                  : "Our team will add your guide here once availability is confirmed."}
+                  ? "Additional guide details are not recorded in this demo booking."
+                  : "No guide is recorded for this demo booking."}
               </p>
             </div>
             {booking.guide && (
@@ -1203,15 +1207,15 @@ function BookingDetail({
                   window.location.href = "tel:+254700123456";
                 }}
               >
-                Contact guide
+                Call example support number
               </Button>
             )}
           </section>
           <section className="detail-section cancellation">
             <h3>Cancellation information</h3>
             <p>
-              Free cancellation is available until 3:00 PM on 19 November 2026. After that time,
-              guide and vessel reservation costs may apply.
+              A cancellation deadline is not recorded for this demo booking. See the cancellation
+              policy for general guidance.
             </p>
             <button onClick={onSupport}>Read the full cancellation policy</button>
           </section>
@@ -1251,7 +1255,7 @@ function BookingDetail({
               Booking channel <b>{booking.channel}</b>
             </span>
             <span>
-              Payment method <b>M-Pesa</b>
+              Payment method <b>Not recorded in demo data</b>
             </span>
           </div>
           <Button full variant="secondary" icon="help" onClick={onSupport}>
