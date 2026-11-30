@@ -1533,6 +1533,16 @@
   background: rgba(255, 255, 255, 0.45);
 }
 
+:root[data-theme="dark"] .profile-page .settings-form {
+  background: var(--mc-surface);
+}
+
+:root[data-theme="dark"] .profile-page .settings-form input::placeholder,
+:root[data-theme="dark"] .profile-page .settings-form textarea::placeholder {
+  color: var(--mc-text-muted);
+  opacity: 1;
+}
+
 .form-heading {
   margin-bottom: 28px;
   padding-bottom: 20px;
